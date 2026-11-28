@@ -1,6 +1,10 @@
 import type { Metadata } from "next"
 
+import { LogOutIcon } from "lucide-react"
+
+import { signOut } from "@/lib/auth/actions"
 import { PageHeader } from "@/components/shell/page-header"
+import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 
 export const metadata: Metadata = { title: "Settings" }
@@ -15,7 +19,17 @@ const sections = [
 export default function SettingsPage() {
   return (
     <div className="flex flex-col gap-8">
-      <PageHeader eyebrow="Account" title="Settings" />
+      <PageHeader
+        eyebrow="Account"
+        title="Settings"
+        actions={
+          <form action={signOut}>
+            <Button type="submit" variant="outline">
+              <LogOutIcon aria-hidden /> Sign out
+            </Button>
+          </form>
+        }
+      />
       <div className="grid gap-4 md:grid-cols-2">
         {sections.map((s) => (
           <Card key={s.title}>

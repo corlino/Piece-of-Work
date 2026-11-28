@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation"
 import { LogOutIcon } from "lucide-react"
 import { cn } from "cn"
 
+import { signOut } from "@/lib/auth/actions"
+
 import { isActive, navGroups, settingsItem, type NavItem } from "./nav-items"
 import { Wordmark } from "./wordmark"
 
@@ -71,15 +73,15 @@ export function Sidebar() {
 
       <div className="border-t-3 border-pow-black py-2">
         <SidebarLink item={settingsItem} pathname={pathname} />
-        {/* Wired to Supabase sign-out in M1. */}
-        <button
-          type="button"
-          disabled
-          className="flex h-11 w-full items-center gap-3 px-4 text-sm font-semibold text-pow-muted"
-        >
-          <LogOutIcon className="size-5" aria-hidden />
-          Sign out
-        </button>
+        <form action={signOut}>
+          <button
+            type="submit"
+            className="flex h-11 w-full items-center gap-3 px-4 text-sm font-semibold outline-offset-[-4px] transition-colors hover:bg-pow-off-white"
+          >
+            <LogOutIcon className="size-5" aria-hidden />
+            Sign out
+          </button>
+        </form>
       </div>
     </aside>
   )
