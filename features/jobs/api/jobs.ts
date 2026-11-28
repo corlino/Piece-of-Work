@@ -185,6 +185,8 @@ export function useDeleteJob() {
     onSuccess: (id) => {
       queryClient.setQueryData<Job[]>(jobKeys.list(), (jobs) => jobs?.filter((j) => j.id !== id))
       queryClient.removeQueries({ queryKey: jobKeys.detail(id) })
+      // Its resumes are kept but unlinked.
+      queryClient.invalidateQueries({ queryKey: ["resumes"] })
     },
   })
 }
