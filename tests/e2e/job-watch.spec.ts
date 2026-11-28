@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Page } from "@playwright/test"
 
+import { deleteTestData } from "./cleanup"
+
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 
 /**
@@ -13,6 +15,11 @@ test.describe("Job Watch", () => {
   test.describe.configure({ mode: "serial" })
 
   const title = `E2E Designer ${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
+
+  // Remove this run's jobs even if a test failed before deleting its own.
+  test.afterAll(async () => {
+    await deleteTestData({ jobTitles: [title] })
+  })
 
   async function addJob(page: Page) {
     await page.goto("/jobs")
