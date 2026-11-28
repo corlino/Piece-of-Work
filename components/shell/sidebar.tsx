@@ -1,5 +1,6 @@
 "use client"
 
+import { Suspense } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { LogOutIcon } from "lucide-react"
@@ -45,9 +46,23 @@ function SidebarLink({ item, pathname }: { item: NavItem; pathname: string }) {
   )
 }
 
+/**
+ * The current path is request-time data, so the active highlight streams in
+ * inside Suspense; the fallback is the same sidebar with nothing highlighted.
+ */
 export function Sidebar() {
-  const pathname = usePathname()
+  return (
+    <Suspense fallback={<SidebarView pathname="" />}>
+      <SidebarWithPath />
+    </Suspense>
+  )
+}
 
+function SidebarWithPath() {
+  return <SidebarView pathname={usePathname()} />
+}
+
+function SidebarView({ pathname }: { pathname: string }) {
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col border-r-3 border-pow-black bg-pow-white md:flex">
       <div className="border-b-3 border-pow-black px-4 py-5">

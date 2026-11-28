@@ -1,5 +1,6 @@
 "use client"
 
+import { Suspense } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "cn"
@@ -18,7 +19,18 @@ export function MobileTopBar() {
 
 /** Bottom bar: primary destinations first, 44px+ targets. */
 export function MobileBottomNav() {
-  const pathname = usePathname()
+  return (
+    <Suspense fallback={<MobileBottomNavView pathname="" />}>
+      <MobileBottomNavWithPath />
+    </Suspense>
+  )
+}
+
+function MobileBottomNavWithPath() {
+  return <MobileBottomNavView pathname={usePathname()} />
+}
+
+function MobileBottomNavView({ pathname }: { pathname: string }) {
   const items = [
     ...navGroups.flatMap((g) => g.items).filter((i) => !i.comingSoon),
     settingsItem,
