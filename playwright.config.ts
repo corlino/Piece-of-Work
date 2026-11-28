@@ -1,6 +1,14 @@
 import { defineConfig, devices } from "@playwright/test"
 
+// Let tests read E2E_PASSWORD etc. from .env.local, as Next.js does for the app.
+try {
+  process.loadEnvFile(".env.local")
+} catch {
+  // No .env.local (e.g. in CI, where values come from secrets).
+}
+
 const PORT = 3100
+export const AUTH_STATE = "playwright/.auth/owner.json"
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -13,8 +21,18 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"] } },
-    { name: "mobile", use: { ...devices["Pixel 7"] } },
+    // Signs in once and saves the session for the signed-in projects.
+    { name: "setup", testMatch: /auth\.setup\.ts/ },
+    {
+      name: "desktop",
+      use: { ...devices["Desktop Chrome"], storageState: AUTH_STATE },
+      dependencies: ["setup"],
+    },
+    {
+      name: "mobile",
+      use: { ...devices["Pixel 7"], storageState: AUTH_STATE },
+      dependencies: ["setup"],
+    },
   ],
   webServer: {
     command: `npm run build && npm run start -- --port ${PORT}`,

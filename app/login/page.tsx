@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Suspense } from "react"
+
+import { LoginForm } from "./login-form"
 
 export const metadata: Metadata = { title: "Sign in" }
 
@@ -34,19 +34,9 @@ export default function LoginPage() {
             Piece of <span className="text-pow-red">Work</span>
           </p>
           <h1 className="mt-6 text-2xl font-extrabold md:mt-0">Sign in</h1>
-          {/* Placeholder: Supabase password sign-in is wired up in M1. */}
-          <form className="mt-6 flex flex-col gap-5">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="password" className="text-sm font-bold">
-                Password
-              </Label>
-              <Input id="password" name="password" type="password" autoComplete="current-password" required />
-            </div>
-            <Button type="submit" size="lg" disabled>
-              Sign in
-            </Button>
-            <p className="text-sm font-medium text-pow-muted">Sign-in is connected in milestone M1.</p>
-          </form>
+          <Suspense fallback={<div className="mt-6 h-40" aria-hidden />}>
+            <LoginForm />
+          </Suspense>
         </div>
       </main>
     </div>
