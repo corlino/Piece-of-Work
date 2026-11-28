@@ -40,6 +40,22 @@ M4 Resume Builder + PDF · M5 AI · M6 hardening. Each ends deployable.
 - No dark theme; the identity is red/white/black by design.
 - Muted text is `#6B6B6B`, not `#777777` (style guide 13).
 - Red text only at large sizes. Small red labels use black text on a red block.
+- Master Library tabs: Experience, Skills, Education, Certifications, Additional
+  (summary, project, volunteer, publication, award, language, other). Which
+  fields each category asks for lives in `features/library/lib/categories.ts`.
+- Category-specific fields go in `library_entries.details` (description,
+  tools[], field_of_study, credential_url, url, level); no schema change needed.
+- Library dates are month precision: stored as `YYYY-MM-01`, edited with a
+  month select plus a year box (native month inputs fail in Safari/Firefox).
+- Skills are linked to whole entries in the UI; item-level links exist in the
+  schema for later. Typing an unknown skill name creates it.
+- Items (responsibilities, achievements, coursework, key points) reorder with
+  up/down buttons, not drag and drop.
+- Use `mutateAsync().then(...)` rather than `mutate(..., { onSuccess })` when
+  the component that triggers a mutation may unmount (delete buttons), because
+  TanStack Query skips `mutate` callbacks after unmount.
+- End-to-end tests delete what they create in `afterEach`/`afterAll`
+  (`tests/e2e/cleanup.ts`), so a failed run leaves no data behind.
 
 ## Conventions
 
