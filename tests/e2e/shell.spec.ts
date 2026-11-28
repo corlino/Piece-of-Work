@@ -1,0 +1,33 @@
+import AxeBuilder from "@axe-core/playwright"
+import { expect, test } from "@playwright/test"
+
+const routes = [
+  { path: "/login", heading: "Sign in" },
+  { path: "/jobs", heading: "The board" },
+  { path: "/library", heading: "Master Library" },
+  { path: "/resumes", heading: "Resumes" },
+  { path: "/settings", heading: "Settings" },
+]
+
+test("the root path opens the Job Watch board", async ({ page }) => {
+  await page.goto("/")
+  await expect(page).toHaveURL(/\/jobs$/)
+})
+
+for (const { path, heading } of routes) {
+  test(`${path} renders and has no accessibility violations`, async ({ page }) => {
+    await page.goto(path)
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible()
+
+    const results = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze()
+    expect(results.violations).toEqual([])
+  })
+}
+
+test("navigation marks the current page", async ({ page }) => {
+  await page.goto("/library")
+  const nav = page.getByRole("navigation", { name: "Main" }).locator("visible=true")
+  await expect(nav.getByRole("link", { name: /library/i })).toHaveAttribute("aria-current", "page")
+})
