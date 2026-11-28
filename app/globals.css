@@ -1,0 +1,153 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/*
+ * Piece of Work design tokens — Visual Style Guide v1.0, sections 2–5 and 12.
+ * Components reference these tokens; no hard-coded visual values elsewhere.
+ * There is no dark theme: the identity is red, white and black by design.
+ */
+
+:root {
+  /* Brand palette (style guide 2.1, 2.2; muted is #6B6B6B per section 13) */
+  --pow-red: #ff0000;
+  --pow-black: #000000;
+  --pow-white: #ffffff;
+  --pow-off-white: #f5f5f5;
+  --pow-light-grey: #e5e5e5; /* decorative dividers only, never input borders */
+  --pow-muted: #6b6b6b;
+  --pow-dark-grey: #333333;
+
+  /* shadcn semantic slots, mapped onto the brand palette */
+  --background: var(--pow-white);
+  --foreground: var(--pow-black);
+  --card: var(--pow-white);
+  --card-foreground: var(--pow-black);
+  --popover: var(--pow-white);
+  --popover-foreground: var(--pow-black);
+  --primary: var(--pow-red);
+  --primary-foreground: var(--pow-black); /* white on red fails AA */
+  --secondary: var(--pow-white);
+  --secondary-foreground: var(--pow-black);
+  --muted: var(--pow-off-white);
+  --muted-foreground: var(--pow-muted);
+  --accent: var(--pow-off-white);
+  --accent-foreground: var(--pow-black);
+  --destructive: var(--pow-red); /* invalid-field borders; destructive buttons are black */
+  --border: var(--pow-black);
+  --input: var(--pow-black);
+  --ring: var(--pow-black);
+  --radius: 0px;
+
+  --sidebar: var(--pow-white);
+  --sidebar-foreground: var(--pow-black);
+  --sidebar-primary: var(--pow-red);
+  --sidebar-primary-foreground: var(--pow-black);
+  --sidebar-accent: var(--pow-off-white);
+  --sidebar-accent-foreground: var(--pow-black);
+  --sidebar-border: var(--pow-black);
+  --sidebar-ring: var(--pow-black);
+
+  --chart-1: var(--pow-red);
+  --chart-2: var(--pow-black);
+  --chart-3: var(--pow-dark-grey);
+  --chart-4: var(--pow-muted);
+  --chart-5: var(--pow-light-grey);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Brand colours as utilities: bg-pow-red, text-pow-muted, border-pow-light-grey … */
+  --color-pow-red: var(--pow-red);
+  --color-pow-black: var(--pow-black);
+  --color-pow-white: var(--pow-white);
+  --color-pow-off-white: var(--pow-off-white);
+  --color-pow-light-grey: var(--pow-light-grey);
+  --color-pow-muted: var(--pow-muted);
+  --color-pow-dark-grey: var(--pow-dark-grey);
+
+  /* Typography (style guide 3.1): Archivo Black for display/H1, Manrope for everything else */
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo-black), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+
+  /* Square corners everywhere (style guide 5.2); avatars opt in with rounded-full */
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
+
+  /* Hard offset shadows, no blur (style guide 5.3): shadow-brutal, shadow-brutal-lg */
+  --shadow-brutal-sm: 2px 2px 0 var(--pow-black);
+  --shadow-brutal: 4px 4px 0 var(--pow-black);
+  --shadow-brutal-lg: 6px 6px 0 var(--pow-black);
+
+  /* Motion (style guide 10.3) */
+  --default-transition-duration: 120ms;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  /* Archivo Black ships one weight; never let the browser synthesize bold. */
+  .font-display {
+    font-weight: 400;
+    font-synthesis: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
