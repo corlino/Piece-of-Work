@@ -79,6 +79,39 @@ M4 Resume Builder + PDF · M5 AI · M6 hardening. Each ends deployable.
 - The live preview renders the same tokens in CSS points; its page breaks are
   approximate, and "View exact PDF" shows the real pages.
 - Tests that render PDFs need `// @vitest-environment node`.
+- AI (TAD 6) lives in `features/ai`: pure logic in `lib/` (shared with the
+  browser), provider calls in `server/` (server-only). Every call goes through
+  `callAI()`: Gemini first, Groq on a daily 429 or once the daily limit in
+  Settings is reached; one wait-and-retry on a per-minute 429; one retry on a
+  malformed answer. Model ids default to `gemini-flash-lite-latest` and
+  `openai/gpt-oss-120b`, overridable with `GEMINI_MODEL` / `GROQ_MODEL`.
+  Full Flash was often overloaded on the free tier (timeouts), so Lite with
+  `thinkingLevel: "low"` is the default; each call times out after 45 s and
+  the next provider is tried. Failed calls still count on the usage meter.
+- Uses AI SDK 7: `generateText` with `output: Output.object(...)` and
+  `instructions` (not `system`); `generateObject` is legacy.
+- Models see library rows and resume lines under short ids (E2, I14, S3, B7),
+  not UUIDs. The server maps them back and drops any recommendation citing an
+  unknown id or the wrong kind; rewrites may not add numbers the item lacks.
+- Requirements get ids R1… (essential), P1… (preferred), D1… (duties).
+  Keyword status is matched in code (`lib/match.ts`) and updates live as the
+  resume changes. Synonym pairs are seeded once (`settings.synonyms_seeded`).
+- Analyses are cached by a hash of the normalised job description plus
+  `PROMPT_VERSION`; "Refresh recommendations" re-runs only the recommend step.
+  `resumes.analysis_id` remembers a resume's analysis, so pasted descriptions
+  work without a job.
+- Critiques are of saved versions (ai_critiques needs one): "Save version and
+  critique" saves first. Keyword Alignment and Requirements Coverage are
+  counted in code; the other five come from fixed rubric criteria (`RUBRIC`
+  in `lib/score.ts`) rated 0–4 by the model.
+- Hourly AI limit: 30 requests per hour via `claim_ai_request()`; a cached
+  analysis costs nothing and isn't counted.
+- `AI_PROVIDER=fake` (set by Playwright, refused on Vercel) uses the
+  deterministic answers in `lib/fake.ts`, which run through the real pipeline
+  and leave the usage meter and rate limit alone. Real-provider checks are
+  manual, to save the free quota.
+- Accepted recommendations change the resume only (PRD D5). Dismissing one
+  hides it until the page is reloaded.
 
 ## Conventions
 

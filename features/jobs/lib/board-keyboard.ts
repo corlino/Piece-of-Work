@@ -1,4 +1,10 @@
-import { KeyboardCode, type KeyboardCoordinateGetter } from "@dnd-kit/core"
+import {
+  closestCorners,
+  KeyboardCode,
+  rectIntersection,
+  type CollisionDetection,
+  type KeyboardCoordinateGetter,
+} from "@dnd-kit/core"
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable"
 
 import { isJobStatus } from "./stages"
@@ -44,4 +50,16 @@ export function neighbourColumn<T extends Rect>(columns: T[], centreX: number, d
     )
   }
   return sorted[current + direction]
+}
+
+/**
+ * Which column or card a drag is over. Pointer and touch use closest corners.
+ * A keyboard drag is placed at the target column's top-left, and closest
+ * corners there can pick a short empty column further along over a tall one
+ * full of cards, skipping a stage. So the keyboard uses the largest overlap.
+ */
+export const boardCollision: CollisionDetection = (args) => {
+  if (args.pointerCoordinates) return closestCorners(args)
+  const overlapping = rectIntersection(args)
+  return overlapping.length > 0 ? overlapping : closestCorners(args)
 }

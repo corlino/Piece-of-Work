@@ -39,5 +39,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}/login`,
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    // Recorded AI answers instead of real Gemini/Groq calls (TAD 11).
+    env: { ...(process.env as Record<string, string>), AI_PROVIDER: "fake" },
   },
 })

@@ -103,6 +103,24 @@ export type Database = {
           },
         ]
       }
+      ai_requests: {
+        Row: {
+          created_at: string
+          id: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          user_id?: string
+        }
+        Relationships: []
+      }
       ai_usage: {
         Row: {
           calls: number
@@ -507,6 +525,7 @@ export type Database = {
       }
       resumes: {
         Row: {
+          analysis_id: string | null
           created_at: string
           draft: Json
           id: string
@@ -516,6 +535,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          analysis_id?: string | null
           created_at?: string
           draft?: Json
           id?: string
@@ -525,6 +545,7 @@ export type Database = {
           user_id?: string
         }
         Update: {
+          analysis_id?: string | null
           created_at?: string
           draft?: Json
           id?: string
@@ -534,6 +555,13 @@ export type Database = {
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "resumes_analysis_id_user_id_fkey"
+            columns: ["analysis_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "ai_analyses"
+            referencedColumns: ["id", "user_id"]
+          },
           {
             foreignKeyName: "resumes_job_id_user_id_fkey"
             columns: ["job_id", "user_id"]
@@ -548,6 +576,7 @@ export type Database = {
           created_at: string
           gemini_daily_limit: number
           primary_model: string | null
+          synonyms_seeded: boolean
           updated_at: string
           user_id: string
         }
@@ -555,6 +584,7 @@ export type Database = {
           created_at?: string
           gemini_daily_limit?: number
           primary_model?: string | null
+          synonyms_seeded?: boolean
           updated_at?: string
           user_id?: string
         }
@@ -562,6 +592,7 @@ export type Database = {
           created_at?: string
           gemini_daily_limit?: number
           primary_model?: string | null
+          synonyms_seeded?: boolean
           updated_at?: string
           user_id?: string
         }
@@ -651,7 +682,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_ai_request: { Args: { max_per_hour: number }; Returns: boolean }
+      record_ai_usage: {
+        Args: {
+          p_calls: number
+          p_day: string
+          p_exhausted: boolean
+          p_provider: Database["public"]["Enums"]["ai_provider"]
+          p_tokens: number
+        }
+        Returns: undefined
+      }
     }
     Enums: {
       ai_provider: "gemini" | "groq"

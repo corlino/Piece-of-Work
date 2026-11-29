@@ -35,7 +35,13 @@ export async function deleteTestData(names: {
   resumeTitles?: string[]
 }) {
   await withOwner(async (supabase) => {
-    if (names.resumeTitles?.length) await supabase.from("resumes").delete().in("title", names.resumeTitles)
+    if (names.resumeTitles?.length) {
+      // Analyses outlive their resume and job (they're a cache), so remove them first.
+      const { data } = await supabase.from("resumes").select("analysis_id").in("title", names.resumeTitles)
+      const analyses = (data ?? []).map((r) => r.analysis_id).filter((id): id is string => Boolean(id))
+      await supabase.from("resumes").delete().in("title", names.resumeTitles)
+      if (analyses.length) await supabase.from("ai_analyses").delete().in("id", analyses)
+    }
     if (names.jobTitles?.length) await supabase.from("jobs").delete().in("title", names.jobTitles)
     if (names.entryTitles?.length) await supabase.from("library_entries").delete().in("title", names.entryTitles)
     if (names.skillNames?.length) await supabase.from("skills").delete().in("name", names.skillNames)
