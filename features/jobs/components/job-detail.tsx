@@ -55,6 +55,7 @@ import { EMPLOYMENT_LABEL, STAGES, STATUS_BADGE, STATUS_LABEL, isJobStatus } fro
 import type { Job, JobEvent } from "../lib/types"
 
 import { JobFormDialog } from "./job-form-dialog"
+import { LinkedResumes } from "./linked-resumes"
 
 type JobDetailProps = {
   jobId: string
@@ -118,11 +119,7 @@ export function JobDetail({ jobId, onDeleted, titleAs = "h2" }: JobDetailProps) 
       <Overview job={job} />
 
       <Section icon={FileTextIcon} title="Linked resume">
-        <div className="flex flex-col items-start gap-3">
-          <p className="text-sm font-medium text-pow-dark-grey">No resume for this job yet.</p>
-          <Button disabled>Create resume</Button>
-          <p className="text-xs font-bold tracking-wide uppercase">The resume builder arrives in M4</p>
-        </div>
+        <LinkedResumes jobId={job.id} />
       </Section>
 
       <Section icon={FileTextIcon} title="Job description">
@@ -502,7 +499,7 @@ function DeleteJob({ job, onDeleted }: { job: Job; onDeleted: () => void }) {
 
 function DetailSkeleton() {
   return (
-    <div className="flex flex-col gap-4" aria-busy="true" aria-label="Loading job">
+    <div className="flex flex-col gap-4" role="status" aria-busy="true" aria-label="Loading job">
       <Skeleton className="h-6 w-24" />
       <Skeleton className="h-10 w-3/4" />
       <Skeleton className="h-6 w-1/2" />

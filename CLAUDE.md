@@ -56,6 +56,29 @@ M4 Resume Builder + PDF · M5 AI · M6 hardening. Each ends deployable.
   TanStack Query skips `mutate` callbacks after unmount.
 - End-to-end tests delete what they create in `afterEach`/`afterAll`
   (`tests/e2e/cleanup.ts`), so a failed run leaves no data behind.
+- The resume snapshot (TAD 4.3) is defined once in
+  `features/resumes/lib/snapshot.ts` (Zod) and changed only through the pure
+  helpers in `lib/build.ts`. Summary, Skills and Custom sections hold blocks;
+  the others hold entries with blocks. A stored draft that fails validation
+  is not opened, so autosave can never overwrite it with an empty resume.
+- Resume writes that carry a snapshot (create, autosave, save version) are
+  Server Actions that validate it; renaming, linking a job and deleting are
+  plain browser CRUD under RLS.
+- Ticking a library entry in the builder adds it with all its points; points
+  are then unticked individually. "Library updated" compares the entry's and
+  items' `updated_at` with `syncedAt`; "Pull latest" keeps resume-only wording.
+- The resume header is copied from the Settings profile when the resume is
+  created and can be edited per resume.
+- Resume sections, entries and points reorder with up/down buttons, as in the
+  library.
+- PDF: `@react-pdf/renderer` in `app/api/resumes/[id]/pdf` (draft, or
+  `?version=N`). The font is Source Sans 3 (OFL) in `public/fonts/resume`,
+  shared with the HTML preview. Ligatures are off because some ATS parsers
+  read "ff" as "f". Don't add `export const runtime`: it fails with
+  `cacheComponents`, and Node is already the default.
+- The live preview renders the same tokens in CSS points; its page breaks are
+  approximate, and "View exact PDF" shows the real pages.
+- Tests that render PDFs need `// @vitest-environment node`.
 
 ## Conventions
 
