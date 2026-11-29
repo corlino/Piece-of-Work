@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
+import { isUuid } from "@/lib/ids"
 import { createClient } from "@/lib/supabase/client"
 import type { Database } from "@/lib/supabase/database.types"
 import { unwrap, unwrapMaybe } from "@/lib/supabase/unwrap"
@@ -63,9 +64,11 @@ export function useResume(id: string) {
   return useQuery({
     queryKey: resumeKeys.detail(id),
     queryFn: async (): Promise<Resume | null> =>
-      unwrapMaybe(
-        await createClient().from("resumes").select("*, jobs(id, title, company)").eq("id", id).maybeSingle(),
-      ) as Resume | null,
+      isUuid(id)
+        ? (unwrapMaybe(
+            await createClient().from("resumes").select("*, jobs(id, title, company)").eq("id", id).maybeSingle(),
+          ) as Resume | null)
+        : null,
     // The builder keeps its own working copy; don't refetch it from under the editor.
     refetchOnWindowFocus: false,
     staleTime: Infinity,

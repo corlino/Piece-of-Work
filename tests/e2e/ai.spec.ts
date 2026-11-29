@@ -1,9 +1,17 @@
 import AxeBuilder from "@axe-core/playwright"
 import { expect, test, type Page } from "@playwright/test"
+import { extractText, getDocumentProxy } from "unpdf"
 
 import { deleteTestData, withOwner } from "./cleanup"
 
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
+
+async function pdfText(page: Page, url: string): Promise<string> {
+  const res = await page.request.get(url)
+  expect(res.status()).toBe(200)
+  const pdf = await getDocumentProxy(new Uint8Array(await res.body()))
+  return (await extractText(pdf, { mergePages: true })).text
+}
 
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
@@ -140,6 +148,24 @@ test.describe("AI analysis and critique", () => {
     await expect(page.getByRole("region", { name: /Essential requirements/ }).getByText("Experience leading user research")).toBeVisible()
     await expect(page.getByText("Overall · version 1")).toBeVisible()
     await expect(page.getByRole("button", { name: "Refresh recommendations" })).toBeVisible()
+
+    // Journey 9.3 ends with the PDF: the accepted experience is in version 1.
+    const resumeId = page.url().split("/").pop()!
+    expect(await pdfText(page, `/api/resumes/${resumeId}/pdf?version=1`)).toContain(other)
+
+    // Journey 9.4: change the resume, save a new version and critique it.
+    await page.getByRole("button", { name: "Edit", exact: true }).click()
+    await page.getByLabel("Name", { exact: true }).fill(`Revised ${id}`)
+    await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 10_000 })
+    await page.getByRole("button", { name: "Save version", exact: true }).click()
+    await page.getByLabel("Note").fill("After critique")
+    await page.getByRole("dialog").getByRole("button", { name: "Save version" }).click()
+    await expect(page.getByText("Saved version 2.")).toBeVisible()
+    await page.getByRole("button", { name: "AI assistant" }).click()
+    await page.getByRole("button", { name: "Critique version 2" }).click()
+    await expect(page.getByText(/Critique of version 2 ready/)).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText("Overall · version 2")).toBeVisible()
+    expect(await pdfText(page, `/api/resumes/${resumeId}/pdf?version=2`)).toContain(`Revised ${id}`)
   })
 
   test("Settings shows AI usage and keyword synonyms", async ({ page }) => {

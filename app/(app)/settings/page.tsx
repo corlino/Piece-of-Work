@@ -6,12 +6,11 @@ import { signOut } from "@/lib/auth/actions"
 import { PageHeader } from "@/components/shell/page-header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { YourData } from "@/features/account/components/your-data"
 import { AIUsageSettings, SynonymSettings } from "@/features/ai/components/ai-settings"
 import { ProfileForm } from "@/features/settings/components/profile-form"
 
 export const metadata: Metadata = { title: "Settings" }
-
-const sections = [{ title: "Your data", body: "Export everything as JSON, or delete it all.", milestone: "M6" }]
 
 export default function SettingsPage() {
   return (
@@ -62,19 +61,17 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
       </div>
-      <div className="grid gap-4 md:grid-cols-2">
-        {sections.map((s) => (
-          <Card key={s.title}>
-            <CardHeader>
-              <CardTitle>{s.title}</CardTitle>
-              <CardDescription>{s.body}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs font-bold tracking-wide uppercase">Arrives in {s.milestone}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      <Card className="max-w-3xl">
+        <CardHeader>
+          <CardTitle>
+            <h2>Your data</h2>
+          </CardTitle>
+          <CardDescription>Download a copy of everything, or delete it all.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <YourData />
+        </CardContent>
+      </Card>
     </div>
   )
 }
