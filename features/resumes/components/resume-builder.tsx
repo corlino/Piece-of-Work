@@ -15,6 +15,7 @@ import { Label } from "@/components/ui/label"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useJobs } from "@/features/jobs/api/jobs"
+import { AIPanel } from "@/features/ai/components/ai-panel"
 import { useLibraryEntries, useSkills } from "@/features/library/api/library"
 import type { LibraryEntry, SkillWithLinks } from "@/features/library/lib/types"
 
@@ -89,7 +90,7 @@ function Builder({
 }) {
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState(initial)
-  const [view, setView] = useState<"edit" | "preview">("edit")
+  const [view, setView] = useState<"edit" | "ai" | "preview">("edit")
   const [announcement, setAnnouncement] = useState("")
   const { status, error, flush } = useAutosave(resume.id, draft, false)
   const library = useMemo(() => buildLookup(entries, skills), [entries, skills])
@@ -104,6 +105,16 @@ function Builder({
   }, [draft, queryClient, resume.id])
 
   const pdfUrl = `/api/resumes/${resume.id}/pdf`
+
+  async function saveVersion(note: string) {
+    if (!(await flush())) return { ok: false as const, error: "Save failed. Try again." }
+    const result = await saveResumeVersion(resume.id, draft, { note })
+    if (!result.ok) return result
+    toast.success(`Saved version ${result.data.versionNo}.`)
+    queryClient.invalidateQueries({ queryKey: resumeKeys.versions(resume.id) })
+    queryClient.invalidateQueries({ queryKey: resumeKeys.list() })
+    return { ok: true as const, versionNo: result.data.versionNo }
+  }
 
   async function openPdf() {
     // Open the tab now (popup blockers allow it during the click), then point it at the PDF once saved.
@@ -162,13 +173,8 @@ function Builder({
               <SaveIndicator status={status} error={error} onRetry={() => void flush()} />
               <SaveVersion
                 onSave={async (note) => {
-                  if (!(await flush())) return "Save failed. Try again."
-                  const result = await saveResumeVersion(resume.id, draft, { note })
-                  if (!result.ok) return result.error
-                  toast.success(`Saved version ${result.data.versionNo}.`)
-                  queryClient.invalidateQueries({ queryKey: resumeKeys.versions(resume.id) })
-                  queryClient.invalidateQueries({ queryKey: resumeKeys.list() })
-                  return null
+                  const result = await saveVersion(note)
+                  return result.ok ? null : result.error
                 }}
               />
               <VersionsPanel
@@ -192,23 +198,29 @@ function Builder({
           {announcement}
         </p>
 
-        {/* Phones: separate Edit and Preview views (style guide 11.1). */}
-        <div className="grid grid-cols-2 border-2 border-pow-black lg:hidden" role="group" aria-label="Show">
-          {(["edit", "preview"] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
-              className="h-11 text-sm font-extrabold uppercase aria-pressed:bg-pow-black aria-pressed:text-pow-white focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-pow-red"
-            >
-              {v === "edit" ? "Edit" : "Preview"}
-            </button>
+        {/* Phones: separate Edit, AI and Preview views (style guide 11.1). */}
+        <div className="grid grid-cols-3 border-2 border-pow-black lg:hidden" role="group" aria-label="Show">
+          {(["edit", "ai", "preview"] as const).map((v) => (
+            <ViewButton key={v} pressed={view === v} onClick={() => setView(v)}>
+              {VIEW_LABEL[v]}
+            </ViewButton>
           ))}
         </div>
 
         <div className="grid items-start gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-          <div className={`flex min-w-0 flex-col gap-5 ${view === "edit" ? "" : "hidden lg:flex"}`}>
+          <div className="flex min-w-0 flex-col gap-5">
+            {/* Wide screens: the left column switches between editing and AI; the preview stays. */}
+            <div className="hidden grid-cols-2 border-2 border-pow-black lg:grid" role="group" aria-label="Left column shows">
+              {(["edit", "ai"] as const).map((v) => (
+                <ViewButton key={v} pressed={v === "ai" ? view === "ai" : view !== "ai"} onClick={() => setView(v)}>
+                  {VIEW_LABEL[v]}
+                </ViewButton>
+              ))}
+            </div>
+            <div className={view === "ai" ? "flex flex-col gap-5" : "hidden"}>
+              <AIPanel resume={resume} saveVersion={saveVersion} />
+            </div>
+          <div className={`flex min-w-0 flex-col gap-5 ${view === "edit" ? "" : view === "ai" ? "hidden" : "hidden lg:flex"}`}>
             <ResumeDetails resume={resume} />
             <HeaderEditor />
             {draft.sections.map((section, i) => (
@@ -237,6 +249,7 @@ function Builder({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
+          </div>
 
           <div className={`min-w-0 lg:sticky lg:top-6 ${view === "preview" ? "" : "hidden lg:block"}`}>
             <div
@@ -254,6 +267,21 @@ function Builder({
         </div>
       </div>
     </BuilderContext.Provider>
+  )
+}
+
+const VIEW_LABEL = { edit: "Edit", ai: "AI assistant", preview: "Preview" } as const
+
+function ViewButton({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={onClick}
+      className="h-11 text-sm font-extrabold uppercase aria-pressed:bg-pow-black aria-pressed:text-pow-white focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-pow-red"
+    >
+      {children}
+    </button>
   )
 }
 

@@ -6,15 +6,12 @@ import { signOut } from "@/lib/auth/actions"
 import { PageHeader } from "@/components/shell/page-header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { AIUsageSettings, SynonymSettings } from "@/features/ai/components/ai-settings"
 import { ProfileForm } from "@/features/settings/components/profile-form"
 
 export const metadata: Metadata = { title: "Settings" }
 
-const sections = [
-  { title: "AI usage", body: "Daily Gemini and Groq usage, and the daily limit.", milestone: "M5" },
-  { title: "Keyword synonyms", body: "Terms that count as the same keyword, such as UX and user experience.", milestone: "M5" },
-  { title: "Your data", body: "Export everything as JSON, or delete it all.", milestone: "M6" },
-]
+const sections = [{ title: "Your data", body: "Export everything as JSON, or delete it all.", milestone: "M6" }]
 
 export default function SettingsPage() {
   return (
@@ -41,6 +38,30 @@ export default function SettingsPage() {
           <ProfileForm />
         </CardContent>
       </Card>
+      <div className="grid max-w-5xl items-start gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>AI usage</h2>
+            </CardTitle>
+            <CardDescription>Today&apos;s free-tier use and the daily Gemini limit.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AIUsageSettings />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>Keyword synonyms</h2>
+            </CardTitle>
+            <CardDescription>Terms that count as the same keyword when matching, such as UX and user experience.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <SynonymSettings />
+          </CardContent>
+        </Card>
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
         {sections.map((s) => (
           <Card key={s.title}>

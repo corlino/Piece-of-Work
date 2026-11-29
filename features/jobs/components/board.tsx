@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react"
 import {
-  closestCorners,
   DndContext,
   DragOverlay,
   KeyboardSensor,
@@ -29,7 +28,7 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 
-import { boardKeyboardCoordinates } from "../lib/board-keyboard"
+import { boardCollision, boardKeyboardCoordinates } from "../lib/board-keyboard"
 import { STAGES, STATUS_LABEL, isJobStatus } from "../lib/stages"
 import type { Job, JobStatus } from "../lib/types"
 
@@ -162,7 +161,7 @@ export function Board({ groups, visibleStages, canReorder, hrefFor, onMove, onAd
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCorners}
+      collisionDetection={boardCollision}
       onDragStart={handleDragStart}
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
