@@ -13,6 +13,7 @@
     "test:e2e": "playwright test",
     "test:ai-live": "AI_LIVE=1 vitest run --reporter=verbose --silent=false features/ai/fixtures/fixtures.live.test.ts",
     "db:push": "supabase db push --remote",
+    "db:push:prod": "supabase db push --remote=fwueqgticyfpfbipocgu",
     "db:types": "supabase gen types --remote --schema public > lib/supabase/database.types.ts"
   },
   "dependencies": {
