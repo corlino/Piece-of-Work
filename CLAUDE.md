@@ -18,7 +18,8 @@ These are the spec. Section numbers in code comments (e.g. "style guide 7.1",
 ## Milestones
 
 M0 scaffold · M1 auth + schema · M2 Job Watch · M3 Master Library ·
-M4 Resume Builder + PDF · M5 AI · M6 hardening. Each ends deployable.
+M4 Resume Builder + PDF · M5 AI · M6 hardening (export, delete, backups,
+fixture suite). Each ends deployable.
 
 ## Decisions made during implementation
 
@@ -112,6 +113,28 @@ M4 Resume Builder + PDF · M5 AI · M6 hardening. Each ends deployable.
   manual, to save the free quota.
 - Accepted recommendations change the resume only (PRD D5). Dismissing one
   hides it until the page is reloaded.
+- AI fixture suite (TAD 11): `features/ai/fixtures` holds 12 job descriptions
+  (including a prompt injection and an unrelated role) and a sample library.
+  `fixtures.test.ts` runs them through the recorded answers on every test run;
+  `npm run test:ai-live` sends them to the real providers (3 by default,
+  `AI_LIVE_COUNT=12` for all). `checkRun()` is the shared set of checks.
+- Export (PL-02): `GET /api/export` reads every table with the user's own
+  client (RLS) in pages of 1,000. `EXPORT_TABLES` fails the build if a table
+  is added to the schema without being listed.
+- Delete (PL-03): `DELETE /api/account` needs `{ confirm: "DELETE" }`. Rows
+  are deleted with the user's own client, children first, then every table is
+  checked for leftovers. Deleting the auth user (optional checkbox) is the only
+  use of `SUPABASE_SECRET_KEY` (`lib/supabase/admin.ts`). E2E tests never send
+  a signed-in delete: the dev project holds real data.
+- Route Handlers get the user from `currentUser()` (`lib/auth/session.ts`),
+  which calls `connection()` so GET handlers aren't prerendered.
+- Weekly backup: `.github/workflows/backup.yml` dumps the database and
+  encrypts it with `BACKUP_PASSPHRASE` (openssl AES-256, PBKDF2) before
+  uploading, because public repositories' artifacts are downloadable. Setup
+  and restore: `docs/backups.md`.
+- Malformed ids in URLs are "not found" without a query (`lib/ids.ts`).
+  `app/not-found.tsx` and `app/(app)/error.tsx` cover unknown pages and
+  unexpected errors.
 
 ## Conventions
 
@@ -132,6 +155,7 @@ npm run lint
 npm run typecheck   # next typegen && tsc
 npm test            # Vitest unit/component tests
 npm run test:e2e    # Playwright + axe (builds and starts the app on :3100)
+npm run test:ai-live # AI fixture suite against the real providers (uses free quota)
 npm run db:push     # apply supabase/migrations to the linked dev project (asks for the DB password)
 npm run db:types    # regenerate lib/supabase/database.types.ts from the dev project
 ```

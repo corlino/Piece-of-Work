@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
+import { isUuid } from "@/lib/ids"
 import { createClient } from "@/lib/supabase/client"
 import { unwrap, unwrapMaybe } from "@/lib/supabase/unwrap"
 
@@ -28,6 +29,7 @@ export function useJob(id: string) {
   return useQuery({
     queryKey: jobKeys.detail(id),
     queryFn: async (): Promise<Job | null> => {
+      if (!isUuid(id)) return null
       const supabase = createClient()
       return unwrapMaybe(await supabase.from("jobs").select("*").eq("id", id).maybeSingle())
     },

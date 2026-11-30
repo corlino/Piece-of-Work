@@ -59,6 +59,25 @@ export function AIUsageSettings() {
           </li>
         </ul>
       )}
+      <div className="flex flex-col gap-1 border-l-4 border-pow-black pl-3 text-xs font-medium text-pow-dark-grey">
+        <p>What&apos;s sent: the job description, your library and resume text. Never your contact details.</p>
+        <p>
+          On Gemini&apos;s free tier, Google may use what you send to improve its products, and people may review
+          it.{" "}
+          <a
+            className="font-bold text-pow-black underline"
+            href="https://ai.google.dev/gemini-api/terms"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Gemini API terms
+          </a>{" "}
+          ·{" "}
+          <a className="font-bold text-pow-black underline" href="https://groq.com/privacy-policy" target="_blank" rel="noreferrer">
+            Groq privacy policy
+          </a>
+        </p>
+      </div>
       <form
         className="flex flex-col gap-1.5"
         onSubmit={(e) => {
