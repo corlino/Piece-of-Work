@@ -57,6 +57,24 @@ export function HeaderEditor() {
       </div>
       {!open && <CollapsedSummary>{[header.name, header.email].filter(Boolean).join(" · ") || "No contact details yet"}</CollapsedSummary>}
       <div id="header-body" hidden={!open} className="flex flex-col gap-4">
+      <HeaderFields header={header} onChange={set} />
+      <p className="text-xs font-semibold text-pow-muted">
+        Changes here apply to this resume only. Set the defaults for new resumes in{" "}
+        <Link href="/settings" className="underline">
+          Settings
+        </Link>
+        .
+      </p>
+      </div>
+    </section>
+  )
+}
+
+/** Name, headline, email, phone, location and links (resume and letter headers). */
+export function HeaderFields({ header, onChange }: { header: ResumeHeader; onChange: (patch: Partial<ResumeHeader>) => void }) {
+  const set = onChange
+  return (
+    <>
       <div className="grid gap-3 sm:grid-cols-2">
         {FIELDS.map((f) => (
           <div key={f.key} className={`flex flex-col gap-1.5 ${f.key === "headline" ? "sm:col-span-2" : ""}`}>
@@ -118,14 +136,6 @@ export function HeaderEditor() {
           </Button>
         )}
       </fieldset>
-      <p className="text-xs font-semibold text-pow-muted">
-        Changes here apply to this resume only. Set the defaults for new resumes in{" "}
-        <Link href="/settings" className="underline">
-          Settings
-        </Link>
-        .
-      </p>
-      </div>
-    </section>
+    </>
   )
 }

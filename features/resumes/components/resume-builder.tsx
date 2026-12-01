@@ -12,12 +12,11 @@ import {
   ExternalLinkIcon,
   FileDownIcon,
   PlusIcon,
-  SaveIcon,
 } from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { SaveIndicator, SaveVersion, ViewButton } from "@/components/editor/editor-controls"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -28,7 +27,9 @@ import { AIPanel } from "@/features/ai/components/ai-panel"
 import { useLibraryEntries, useSkills } from "@/features/library/api/library"
 import type { LibraryEntry, SkillWithLinks } from "@/features/library/lib/types"
 
-import { saveResumeVersion } from "../api/actions"
+import { useAutosave } from "@/lib/hooks/use-autosave"
+
+import { saveResumeDraft, saveResumeVersion } from "../api/actions"
 import { resumeKeys, useResume, useUpdateResume, type Resume } from "../api/resumes"
 import { createSection } from "../lib/build"
 import { SECTION_LABEL, SECTION_TYPES, readSnapshot, type ResumeSnapshot, type SectionType } from "../lib/snapshot"
@@ -38,7 +39,6 @@ import { CollapseButton, CollapsedSummary } from "./collapse-button"
 import { HeaderEditor } from "./header-editor"
 import { ResumePreview } from "./resume-preview"
 import { SectionEditor } from "./section-editor"
-import { useAutosave, type SaveStatus } from "./use-autosave"
 import { useCollapsed } from "./use-collapsed"
 import { VersionsPanel } from "./versions-panel"
 
@@ -103,7 +103,7 @@ function Builder({
   const [draft, setDraft] = useState(initial)
   const [view, setView] = useState<"edit" | "ai" | "preview">("edit")
   const [announcement, setAnnouncement] = useState("")
-  const { status, error, flush } = useAutosave(resume.id, draft, false)
+  const { status, error, flush } = useAutosave(resume.id, draft, false, saveResumeDraft)
   const library = useMemo(() => buildLookup(entries, skills), [entries, skills])
   const { collapsed, toggle, setAll } = useCollapsed(resume.id)
   const context = useMemo(
@@ -184,6 +184,7 @@ function Builder({
             <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
               <SaveIndicator status={status} error={error} onRetry={() => void flush()} />
               <SaveVersion
+                what="resume"
                 onSave={async (note) => {
                   const result = await saveVersion(note)
                   return result.ok ? null : result.error
@@ -306,111 +307,6 @@ function Builder({
 }
 
 const VIEW_LABEL = { edit: "Edit", ai: "AI assistant", preview: "Preview" } as const
-
-function ViewButton({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={onClick}
-      className="h-11 text-sm font-extrabold uppercase aria-pressed:bg-pow-black aria-pressed:text-pow-white focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-pow-red"
-    >
-      {children}
-    </button>
-  )
-}
-
-function SaveIndicator({ status, error, onRetry }: { status: SaveStatus; error: string | null; onRetry: () => void }) {
-  return (
-    <div role="status" aria-live="polite" className="col-span-2 flex items-center gap-2 text-sm font-bold">
-      {status === "error" ? (
-        <>
-          <span aria-hidden className="inline-block size-2.5 bg-pow-red" />
-          <span>{error ?? "Not saved."}</span>
-          <Button size="sm" variant="outline" onClick={onRetry}>
-            Retry
-          </Button>
-        </>
-      ) : (
-        <span className="text-pow-dark-grey">
-          {status === "saved" ? "All changes saved" : status === "saving" ? "Saving…" : "Unsaved changes"}
-        </span>
-      )}
-    </div>
-  )
-}
-
-function SaveVersion({ onSave }: { onSave: (note: string) => Promise<string | null> }) {
-  const [open, setOpen] = useState(false)
-  const [note, setNote] = useState("")
-  const [error, setError] = useState<string | null>(null)
-  const [saving, setSaving] = useState(false)
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        setOpen(o)
-        if (o) {
-          setNote("")
-          setError(null)
-        }
-      }}
-    >
-      <DialogTrigger asChild>
-        <Button variant="outline">
-          <SaveIcon aria-hidden /> Save version
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="font-display text-2xl font-normal uppercase">Save a version</DialogTitle>
-          <DialogDescription className="font-medium text-pow-dark-grey">
-            Keeps a copy of the resume as it is now. You can keep editing the draft afterwards.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          id="version-form"
-          className="flex flex-col gap-2"
-          onSubmit={async (e) => {
-            e.preventDefault()
-            setSaving(true)
-            const message = await onSave(note)
-            setSaving(false)
-            if (message) setError(message)
-            else setOpen(false)
-          }}
-        >
-          <Label htmlFor="version-note">
-            Note <span className="text-xs font-semibold text-pow-muted">(optional)</span>
-          </Label>
-          <Input
-            id="version-note"
-            value={note}
-            maxLength={200}
-            placeholder="e.g. Sent with the application"
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "version-error" : undefined}
-            onChange={(e) => setNote(e.target.value)}
-          />
-          {error && (
-            <p id="version-error" className="flex items-start gap-2 text-sm font-bold">
-              <span aria-hidden className="mt-1 inline-block size-2.5 shrink-0 bg-pow-red" />
-              {error}
-            </p>
-          )}
-        </form>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-            Cancel
-          </Button>
-          <Button type="submit" form="version-form" disabled={saving}>
-            {saving ? "Saving…" : "Save version"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
 
 /** Title and linked job. These are resume settings, saved straight away. */
 function ResumeDetails({ resume }: { resume: Resume }) {

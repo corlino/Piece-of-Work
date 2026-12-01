@@ -1,0 +1,629 @@
+"use client"
+
+import { useEffect, useState, type ReactNode } from "react"
+import Link from "next/link"
+import { useParams } from "next/navigation"
+import { useQueryClient } from "@tanstack/react-query"
+import {
+  ArrowDownIcon,
+  ArrowLeftIcon,
+  ArrowUpIcon,
+  BriefcaseIcon,
+  ChevronDownIcon,
+  CopyIcon,
+  ExternalLinkIcon,
+  FileDownIcon,
+  PlusIcon,
+  Trash2Icon,
+  UserRoundIcon,
+} from "lucide-react"
+import { toast } from "sonner"
+
+import { SaveIndicator, SaveVersion, ViewButton } from "@/components/editor/editor-controls"
+import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { NativeSelect } from "@/components/ui/native-select"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Textarea } from "@/components/ui/textarea"
+import { useJobs } from "@/features/jobs/api/jobs"
+import { useProfile } from "@/features/resumes/api/resumes"
+import { HeaderFields } from "@/features/resumes/components/header-editor"
+import { headerFromProfile } from "@/features/resumes/lib/build"
+import { MAX_LINE, MAX_TEXT } from "@/features/resumes/lib/snapshot"
+import { useAutosave } from "@/lib/hooks/use-autosave"
+
+import { saveLetterDraft, saveLetterVersion } from "../api/actions"
+import { letterKeys, useLetter, useUpdateLetter, type Letter } from "../api/letters"
+import { letterText, paragraph, wordCount } from "../lib/build"
+import {
+  PARAGRAPH_ROLES,
+  ROLE_LABEL,
+  readLetter,
+  type LetterParagraph,
+  type LetterRecipient,
+  type LetterSnapshot,
+  type ParagraphRole,
+} from "../lib/snapshot"
+
+import { LetterPreview } from "./letter-preview"
+import { LetterVersionsPanel } from "./letter-versions-panel"
+
+const MAX_PARAGRAPHS = 12
+
+/** /letters/[letterId]: the cover letter editor with a live preview (PRD 8). */
+export function LetterEditorPage() {
+  const { letterId } = useParams<{ letterId: string }>()
+  const letter = useLetter(letterId)
+
+  if (letter.isPending) return <EditorSkeleton />
+  if (letter.isError)
+    return (
+      <div role="alert" className="flex flex-col items-start gap-3">
+        <p className="font-bold">Couldn&apos;t load this letter.</p>
+        <Button variant="outline" onClick={() => letter.refetch()}>
+          Try again
+        </Button>
+      </div>
+    )
+  if (!letter.data)
+    return (
+      <div role="alert" className="flex flex-col items-start gap-3">
+        <p className="font-bold">This letter no longer exists.</p>
+        <Button variant="outline" asChild>
+          <Link href="/letters">Back to letters</Link>
+        </Button>
+      </div>
+    )
+
+  const initial = readLetter(letter.data.draft)
+  if (!initial)
+    return (
+      <p role="alert" className="font-bold">
+        This letter was saved in a format this version of the app can&apos;t read, so it isn&apos;t opened to protect it.
+      </p>
+    )
+
+  return <Editor key={letter.data.id} letter={letter.data} initial={initial} />
+}
+
+type Update = (fn: (d: LetterSnapshot) => LetterSnapshot) => void
+
+function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }) {
+  const queryClient = useQueryClient()
+  const [draft, setDraft] = useState(initial)
+  const [view, setView] = useState<"edit" | "preview">("edit")
+  const [announcement, setAnnouncement] = useState("")
+  const { status, error, flush } = useAutosave(letter.id, draft, false, saveLetterDraft)
+
+  // Keep the cached copy in step, so coming back to this page shows the latest draft.
+  useEffect(() => {
+    queryClient.setQueryData<Letter | null>(letterKeys.detail(letter.id), (old) => (old ? { ...old, draft } : old))
+  }, [draft, queryClient, letter.id])
+
+  const pdfUrl = `/api/letters/${letter.id}/pdf`
+
+  async function saveVersion(note: string) {
+    if (!(await flush())) return "Save failed. Try again."
+    const result = await saveLetterVersion(letter.id, draft, { note })
+    if (!result.ok) return result.error
+    toast.success(`Saved version ${result.data.versionNo}.`)
+    queryClient.invalidateQueries({ queryKey: letterKeys.versions(letter.id) })
+    queryClient.invalidateQueries({ queryKey: letterKeys.list() })
+    return null
+  }
+
+  async function openPdf() {
+    // Open the tab now (popup blockers allow it during the click), then point it at the PDF once saved.
+    const tab = window.open("", "_blank")
+    if (!(await flush())) {
+      tab?.close()
+      toast.error("Save failed, so the PDF would be out of date. Try again.")
+      return
+    }
+    if (tab) tab.location.href = pdfUrl
+    else toast.error("Your browser blocked the new tab. Use Download PDF instead.")
+  }
+
+  async function downloadPdf() {
+    if (!(await flush())) {
+      toast.error("Save failed, so the PDF would be out of date. Try again.")
+      return
+    }
+    const a = document.createElement("a")
+    a.href = `${pdfUrl}?download=1`
+    a.download = ""
+    document.body.append(a)
+    a.click()
+    a.remove()
+  }
+
+  async function copyText(includeHeader: boolean) {
+    try {
+      await navigator.clipboard.writeText(letterText(draft, { includeHeader }))
+      toast.success(includeHeader ? "Copied the letter." : "Copied the letter without the header.")
+    } catch {
+      toast.error("Your browser didn't allow copying. Select the text in the preview instead.")
+    }
+  }
+
+  const words = wordCount(draft)
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-4 border-b-3 border-pow-black pb-6">
+        <Link
+          href="/letters"
+          className="flex items-center gap-2 self-start text-sm font-bold underline decoration-2 underline-offset-4 hover:decoration-pow-red"
+        >
+          <ArrowLeftIcon aria-hidden className="size-4" /> All letters
+        </Link>
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+          <div className="min-w-0">
+            <p className="mb-2 text-xs font-bold tracking-widest uppercase">
+              <span className="mr-2 inline-block size-2.5 bg-pow-red align-middle" aria-hidden />
+              Better Letter
+            </p>
+            <h1 className="font-display text-3xl leading-[0.95] tracking-tight break-words uppercase md:text-4xl">
+              {letter.title}
+            </h1>
+            {letter.jobs && (
+              <p className="mt-2 flex items-center gap-2 text-sm font-bold">
+                <BriefcaseIcon aria-hidden className="size-4" />
+                For{" "}
+                <Link
+                  href={`/jobs/${letter.jobs.id}`}
+                  className="underline decoration-2 underline-offset-4 hover:decoration-pow-red"
+                >
+                  {letter.jobs.title} · {letter.jobs.company}
+                </Link>
+              </p>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
+            <SaveIndicator status={status} error={error} onRetry={() => void flush()} />
+            <SaveVersion what="letter" onSave={saveVersion} />
+            <LetterVersionsPanel
+              letterId={letter.id}
+              onRestore={(snapshot, versionNo) => {
+                setDraft(snapshot)
+                toast.success(`Restored version ${versionNo} to the draft.`)
+              }}
+            />
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline">
+                  <CopyIcon aria-hidden /> Copy text <ChevronDownIcon aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => void copyText(true)}>Whole letter</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void copyText(false)}>
+                  Without the header (for a form&apos;s text box)
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Button variant="outline" onClick={() => void openPdf()}>
+              <ExternalLinkIcon aria-hidden /> View <span className="hidden sm:inline">exact </span>PDF
+              <span className="sr-only"> (opens in a new tab)</span>
+            </Button>
+            <Button onClick={() => void downloadPdf()}>
+              <FileDownIcon aria-hidden /> Download PDF
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <p className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </p>
+
+      {/* Phones: separate Edit and Preview views (style guide 11.1), kept in reach under the top bar. */}
+      <div
+        className="sticky top-14 z-30 grid grid-cols-2 border-2 border-pow-black bg-pow-white md:top-0 lg:hidden"
+        role="group"
+        aria-label="Show"
+      >
+        {(["edit", "preview"] as const).map((v) => (
+          <ViewButton key={v} pressed={view === v} onClick={() => setView(v)}>
+            {v === "edit" ? "Edit" : "Preview"}
+          </ViewButton>
+        ))}
+      </div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <div className={`flex min-w-0 flex-col gap-5 ${view === "edit" ? "" : "hidden lg:flex"}`}>
+          <LetterDetails letter={letter} />
+          <SenderCard draft={draft} update={setDraft} announce={setAnnouncement} />
+          <RecipientCard draft={draft} update={setDraft} />
+          <ParagraphsCard draft={draft} update={setDraft} announce={setAnnouncement} words={words} />
+          <ClosingCard draft={draft} update={setDraft} />
+        </div>
+
+        <div className={`min-w-0 lg:sticky lg:top-6 ${view === "preview" ? "" : "hidden lg:block"}`}>
+          <div
+            tabIndex={0}
+            role="region"
+            aria-label="Live preview"
+            className="border-2 border-pow-black bg-pow-light-grey p-3 md:p-5 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto"
+          >
+            <LetterPreview letter={draft} />
+          </div>
+          <p className="mt-2 text-xs font-semibold text-pow-muted">
+            {words} {words === 1 ? "word" : "words"} in the paragraphs. Page breaks are approximate; View exact PDF shows
+            the real pages.
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Card({ id, eyebrow, title, action, children }: { id: string; eyebrow?: string; title: string; action?: ReactNode; children: ReactNode }) {
+  return (
+    <section
+      aria-labelledby={`${id}-heading`}
+      className="flex flex-col gap-4 border-2 border-pow-black bg-pow-white p-3 shadow-brutal-sm sm:p-4 md:p-5"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          {eyebrow && <p className="text-xs font-bold tracking-widest text-pow-dark-grey uppercase">{eyebrow}</p>}
+          <h2 id={`${id}-heading`} className="text-xl font-extrabold">
+            {title}
+          </h2>
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function TextField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  className,
+  autoComplete,
+}: {
+  id: string
+  label: string
+  value: string
+  onChange: (value: string) => void
+  placeholder?: string
+  className?: string
+  autoComplete?: string
+}) {
+  return (
+    <div className={`flex flex-col gap-1.5 ${className ?? ""}`}>
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        value={value}
+        maxLength={MAX_LINE}
+        placeholder={placeholder}
+        autoComplete={autoComplete ?? "off"}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    </div>
+  )
+}
+
+/** Title and linked job. These are letter settings, saved straight away. */
+function LetterDetails({ letter }: { letter: Letter }) {
+  const updateLetter = useUpdateLetter(letter.id)
+  const jobs = useJobs()
+  const [title, setTitle] = useState(letter.title)
+  const [titleError, setTitleError] = useState<string | null>(null)
+
+  function saveTitle() {
+    const value = title.trim()
+    if (!value) {
+      setTitleError("Give the letter a title.")
+      return
+    }
+    setTitleError(null)
+    if (value === letter.title) return
+    updateLetter.mutateAsync({ title: value }).catch(() => toast.error("Couldn't rename the letter. Try again."))
+  }
+
+  return (
+    <Card id="details" title="Letter details">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="letter-title">Title</Label>
+          <Input
+            id="letter-title"
+            value={title}
+            maxLength={120}
+            aria-invalid={titleError ? true : undefined}
+            aria-describedby={titleError ? "letter-title-error" : "letter-title-hint"}
+            onChange={(e) => setTitle(e.target.value)}
+            onBlur={saveTitle}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault()
+                saveTitle()
+              }
+            }}
+          />
+          {titleError ? (
+            <p id="letter-title-error" className="flex items-start gap-2 text-sm font-bold">
+              <span aria-hidden className="mt-1 inline-block size-2.5 shrink-0 bg-pow-red" />
+              {titleError}
+            </p>
+          ) : (
+            <p id="letter-title-hint" className="text-xs font-semibold text-pow-muted">
+              For you only; also the PDF&apos;s file name.
+            </p>
+          )}
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="letter-job">Linked job</Label>
+          <NativeSelect
+            id="letter-job"
+            value={letter.job_id ?? ""}
+            disabled={jobs.isPending || updateLetter.isPending}
+            onChange={(e) => {
+              const jobId = e.target.value || null
+              updateLetter.mutateAsync({ job_id: jobId }).then(
+                () => toast.success(jobId ? "Linked to the job." : "Unlinked from the job."),
+                () => toast.error("Couldn't change the linked job. Try again."),
+              )
+            }}
+          >
+            <option value="">No job</option>
+            {jobs.data?.map((j) => (
+              <option key={j.id} value={j.id}>
+                {j.title} · {j.company}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+/** Your contact details, as on your resumes. */
+function SenderCard({ draft, update, announce }: { draft: LetterSnapshot; update: Update; announce: (m: string) => void }) {
+  const profile = useProfile()
+  return (
+    <Card
+      id="sender"
+      eyebrow="From"
+      title="Your details"
+      action={
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!profile.data}
+          onClick={() => {
+            const header = headerFromProfile(profile.data, draft.header.headline)
+            update((d) => ({ ...d, header }))
+            announce("Contact details copied from your profile.")
+          }}
+        >
+          <UserRoundIcon aria-hidden /> Use my profile
+        </Button>
+      }
+    >
+      <HeaderFields header={draft.header} onChange={(patch) => update((d) => ({ ...d, header: { ...d.header, ...patch } }))} />
+    </Card>
+  )
+}
+
+const RECIPIENT_FIELDS: { key: keyof LetterRecipient; label: string; placeholder: string }[] = [
+  { key: "name", label: "Their name", placeholder: "e.g. Sam Rivera (leave blank if unknown)" },
+  { key: "title", label: "Their title", placeholder: "e.g. Head of Design" },
+  { key: "company", label: "Company", placeholder: "e.g. Acme" },
+  { key: "address", label: "Address", placeholder: "e.g. 1 Main Street, Dublin" },
+]
+
+function RecipientCard({ draft, update }: { draft: LetterSnapshot; update: Update }) {
+  return (
+    <Card id="recipient" eyebrow="To" title="Date and recipient">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextField
+          id="letter-date"
+          label="Date"
+          value={draft.date}
+          className="sm:col-span-2"
+          onChange={(date) => update((d) => ({ ...d, date }))}
+        />
+        {RECIPIENT_FIELDS.map((f) => (
+          <TextField
+            key={f.key}
+            id={`recipient-${f.key}`}
+            label={f.label}
+            value={draft.recipient[f.key]}
+            placeholder={f.placeholder}
+            onChange={(value) => update((d) => ({ ...d, recipient: { ...d.recipient, [f.key]: value } }))}
+          />
+        ))}
+        <TextField
+          id="letter-greeting"
+          label="Greeting"
+          value={draft.greeting}
+          placeholder="e.g. Dear Sam Rivera,"
+          className="sm:col-span-2"
+          onChange={(greeting) => update((d) => ({ ...d, greeting }))}
+        />
+      </div>
+    </Card>
+  )
+}
+
+const PROMPTS: Record<ParagraphRole, string> = {
+  opening: "Which role you're applying for, and the one reason you're a strong fit.",
+  body: "Evidence: something you did, how, and the result. Tie it to what the job asks for.",
+  closing: "Restate your interest, and invite them to talk.",
+}
+
+function ParagraphsCard({
+  draft,
+  update,
+  announce,
+  words,
+}: {
+  draft: LetterSnapshot
+  update: Update
+  announce: (m: string) => void
+  words: number
+}) {
+  const total = draft.paragraphs.length
+  const setParagraphs = (fn: (ps: LetterParagraph[]) => LetterParagraph[]) => update((d) => ({ ...d, paragraphs: fn(d.paragraphs) }))
+
+  function move(index: number, by: -1 | 1) {
+    const target = index + by
+    setParagraphs((ps) => {
+      const next = [...ps]
+      ;[next[index], next[target]] = [next[target], next[index]]
+      return next
+    })
+    announce(`Moved paragraph ${index + 1} ${by < 0 ? "up" : "down"} to position ${target + 1}.`)
+    requestAnimationFrame(() => document.getElementById(`paragraph-${draft.paragraphs[index].id}-${by < 0 ? "up" : "down"}`)?.focus())
+  }
+
+  return (
+    <Card id="paragraphs" eyebrow="Body" title="Paragraphs" action={<p className="text-sm font-bold text-pow-dark-grey">{words} words</p>}>
+      <p className="text-xs font-semibold text-pow-muted">
+        Most cover letters run 250–400 words. Blank paragraphs are left out of the PDF and the copied text.
+      </p>
+      <ol className="flex flex-col gap-4">
+        {draft.paragraphs.map((p, i) => (
+          <li key={p.id} className="flex flex-col gap-2 border-2 border-pow-light-grey p-3">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={`paragraph-${p.id}-role`}>Paragraph {i + 1}</Label>
+                <NativeSelect
+                  id={`paragraph-${p.id}-role`}
+                  value={p.role}
+                  onChange={(e) => {
+                    const role = e.target.value as ParagraphRole
+                    setParagraphs((ps) => ps.map((x) => (x.id === p.id ? { ...x, role } : x)))
+                  }}
+                >
+                  {PARAGRAPH_ROLES.map((r) => (
+                    <option key={r} value={r}>
+                      {ROLE_LABEL[r]}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </div>
+              <div className="flex gap-1">
+                <Button
+                  id={`paragraph-${p.id}-up`}
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Move paragraph ${i + 1} up`}
+                  disabled={i === 0}
+                  onClick={() => move(i, -1)}
+                >
+                  <ArrowUpIcon aria-hidden />
+                </Button>
+                <Button
+                  id={`paragraph-${p.id}-down`}
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Move paragraph ${i + 1} down`}
+                  disabled={i === total - 1}
+                  onClick={() => move(i, 1)}
+                >
+                  <ArrowDownIcon aria-hidden />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Delete paragraph ${i + 1}`}
+                  onClick={() => {
+                    setParagraphs((ps) => ps.filter((x) => x.id !== p.id))
+                    announce(`Deleted paragraph ${i + 1}.`)
+                    requestAnimationFrame(() => document.getElementById("add-paragraph")?.focus())
+                  }}
+                >
+                  <Trash2Icon aria-hidden />
+                </Button>
+              </div>
+            </div>
+            <Label htmlFor={`paragraph-${p.id}-text`} className="sr-only">
+              Paragraph {i + 1} text
+            </Label>
+            <Textarea
+              id={`paragraph-${p.id}-text`}
+              value={p.text}
+              maxLength={MAX_TEXT}
+              rows={4}
+              placeholder={PROMPTS[p.role]}
+              onChange={(e) => {
+                const text = e.target.value
+                setParagraphs((ps) => ps.map((x) => (x.id === p.id ? { ...x, text, edited: x.sources.length > 0 || x.edited } : x)))
+              }}
+            />
+          </li>
+        ))}
+      </ol>
+      {total < MAX_PARAGRAPHS && (
+        <Button
+          id="add-paragraph"
+          variant="outline"
+          className="self-start"
+          onClick={() => {
+            const added = paragraph(total === 0 ? "opening" : "body")
+            // New body paragraphs go before the closing one.
+            setParagraphs((ps) => {
+              const closing = ps.findLastIndex((x) => x.role === "closing")
+              if (added.role === "body" && closing >= 0) return [...ps.slice(0, closing), added, ...ps.slice(closing)]
+              return [...ps, added]
+            })
+            announce("Added a paragraph.")
+            requestAnimationFrame(() => document.getElementById(`paragraph-${added.id}-text`)?.focus())
+          }}
+        >
+          <PlusIcon aria-hidden /> Add paragraph
+        </Button>
+      )}
+    </Card>
+  )
+}
+
+function ClosingCard({ draft, update }: { draft: LetterSnapshot; update: Update }) {
+  return (
+    <Card id="closing" eyebrow="End" title="Sign-off">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextField
+          id="letter-signoff"
+          label="Sign-off"
+          value={draft.signOff}
+          placeholder="e.g. Kind regards,"
+          onChange={(signOff) => update((d) => ({ ...d, signOff }))}
+        />
+        <TextField
+          id="letter-signature"
+          label="Signature"
+          value={draft.signature}
+          autoComplete="name"
+          onChange={(signature) => update((d) => ({ ...d, signature }))}
+        />
+      </div>
+    </Card>
+  )
+}
+
+function EditorSkeleton() {
+  return (
+    <div className="flex flex-col gap-6" role="status" aria-busy="true" aria-label="Loading letter">
+      <Skeleton className="h-28" />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div className="flex flex-col gap-5">
+          <Skeleton className="h-40" />
+          <Skeleton className="h-64" />
+        </div>
+        <Skeleton className="hidden aspect-[210/297] lg:block" />
+      </div>
+    </div>
+  )
+}

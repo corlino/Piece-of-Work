@@ -6,7 +6,7 @@ export type TableName = keyof Database["public"]["Tables"]
 
 /**
  * Every table in the export (PL-02), in an order that reads well: account,
- * Job Watch, Master Library, Resume Soup, AI. The `satisfies` check fails the
+ * Job Watch, Panopticon, Resume Soup, Better Letter, AI. The `satisfies` check fails the
  * build if a table is added to the schema and left out here.
  */
 export const EXPORT_TABLES = [
@@ -23,6 +23,8 @@ export const EXPORT_TABLES = [
   "resumes",
   "resume_versions",
   "ai_analyses",
+  "cover_letters",
+  "cover_letter_versions",
   "ai_critiques",
   "keyword_synonyms",
   "ai_usage",
@@ -52,6 +54,8 @@ export const DELETE_ORDER = [
   "ai_critiques",
   "resume_versions",
   "resumes",
+  "cover_letter_versions",
+  "cover_letters",
   "ai_analyses",
   "job_contacts",
   "job_notes",

@@ -151,6 +151,92 @@ export type Database = {
         }
         Relationships: []
       }
+      cover_letter_versions: {
+        Row: {
+          content: Json
+          created_at: string
+          id: string
+          letter_id: string
+          note: string | null
+          user_id: string
+          version_no: number
+        }
+        Insert: {
+          content: Json
+          created_at?: string
+          id?: string
+          letter_id: string
+          note?: string | null
+          user_id?: string
+          version_no: number
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          id?: string
+          letter_id?: string
+          note?: string | null
+          user_id?: string
+          version_no?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cover_letter_versions_letter_id_user_id_fkey"
+            columns: ["letter_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "cover_letters"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      cover_letters: {
+        Row: {
+          analysis_id: string | null
+          created_at: string
+          draft: Json
+          id: string
+          job_id: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          analysis_id?: string | null
+          created_at?: string
+          draft?: Json
+          id?: string
+          job_id?: string | null
+          title: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          analysis_id?: string | null
+          created_at?: string
+          draft?: Json
+          id?: string
+          job_id?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cover_letters_analysis_id_user_id_fkey"
+            columns: ["analysis_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "ai_analyses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "cover_letters_job_id_user_id_fkey"
+            columns: ["job_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       job_contacts: {
         Row: {
           created_at: string

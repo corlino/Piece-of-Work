@@ -37,6 +37,8 @@ const ORDER = [
   "ai_analyses",
   "resumes",
   "resume_versions",
+  "cover_letters",
+  "cover_letter_versions",
   "ai_critiques",
   "keyword_synonyms",
   "ai_usage",
