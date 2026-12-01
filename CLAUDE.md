@@ -194,6 +194,17 @@ fixture suite). Each ends deployable.
   you send it" warnings rather than removed. Drafts and rewrites aren't saved
   by the server: the editor puts them in the draft, which autosaves, and a
   paragraph rewrite can be undone from its toast. Writing uses temperature 0.6.
+- Manifesto letter critique: `cover_letter_critiques` (its own table, since
+  `ai_critiques` needs a resume version) scores a saved letter version.
+  "Save version and critique" saves first. Requirements Addressed and Keyword
+  Alignment are counted in code; Fit to the Job, Evidence, Opening and
+  Closing, Clarity and Tone, and Structure and Length come from
+  `LETTER_RUBRIC` (`features/letters/lib/critique.ts`), rated 0–4. Fit and
+  Evidence weigh most; coverage counts less than for resumes, since a letter
+  needn't cover every requirement. The model sees paragraphs as B1… and the
+  whole library; numbers not in the library, job description or header, and
+  a length outside about 200–450 words, are listed as "Check before you send
+  it". `ScoreReport` in `critique-view.tsx` renders both critiques.
 - Shared editor pieces live in `components/editor/` (A4 preview frame, save
   indicator, Save version dialog, versions sheet) and `lib/hooks/use-autosave.ts`.
 - Malformed ids in URLs are "not found" without a query (`lib/ids.ts`).

@@ -114,14 +114,19 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
 
   const pdfUrl = `/api/letters/${letter.id}/pdf`
 
-  async function saveVersion(note: string) {
-    if (!(await flush())) return "Save failed. Try again."
+  async function saveAs(note: string): Promise<{ ok: true; versionNo: number } | { ok: false; error: string }> {
+    if (!(await flush())) return { ok: false, error: "Save failed. Try again." }
     const result = await saveLetterVersion(letter.id, draft, { note })
-    if (!result.ok) return result.error
+    if (!result.ok) return result
     toast.success(`Saved version ${result.data.versionNo}.`)
     queryClient.invalidateQueries({ queryKey: letterKeys.versions(letter.id) })
     queryClient.invalidateQueries({ queryKey: letterKeys.list() })
-    return null
+    return { ok: true, versionNo: result.data.versionNo }
+  }
+
+  async function saveVersion(note: string) {
+    const saved = await saveAs(note)
+    return saved.ok ? null : saved.error
   }
 
   async function openPdf() {
@@ -298,6 +303,7 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
                 setDraft((d) => ({ ...d, paragraphs }))
                 setAnnouncement(`The AI wrote ${paragraphs.length} paragraphs.`)
               }}
+              saveVersion={saveAs}
             />
           </div>
           <div className={view === "ai" ? "hidden" : "flex min-w-0 flex-col gap-5"}>
