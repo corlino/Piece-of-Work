@@ -4,7 +4,16 @@ import { useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useQueryClient } from "@tanstack/react-query"
-import { ArrowLeftIcon, BriefcaseIcon, ExternalLinkIcon, FileDownIcon, PlusIcon, SaveIcon } from "lucide-react"
+import {
+  ArrowLeftIcon,
+  BriefcaseIcon,
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
+  ExternalLinkIcon,
+  FileDownIcon,
+  PlusIcon,
+  SaveIcon,
+} from "lucide-react"
 import { toast } from "sonner"
 
 import { Button } from "@/components/ui/button"
@@ -24,11 +33,13 @@ import { resumeKeys, useResume, useUpdateResume, type Resume } from "../api/resu
 import { createSection } from "../lib/build"
 import { SECTION_LABEL, SECTION_TYPES, readSnapshot, type ResumeSnapshot, type SectionType } from "../lib/snapshot"
 
-import { BuilderContext, buildLookup } from "./builder-context"
+import { BuilderContext, buildLookup, useBuilder } from "./builder-context"
+import { CollapseButton, CollapsedSummary } from "./collapse-button"
 import { HeaderEditor } from "./header-editor"
 import { ResumePreview } from "./resume-preview"
 import { SectionEditor } from "./section-editor"
 import { useAutosave, type SaveStatus } from "./use-autosave"
+import { useCollapsed } from "./use-collapsed"
 import { VersionsPanel } from "./versions-panel"
 
 /** /resumes/[resumeId]: the builder (PRD 5, TAD 7.4, style guide 8.2). */
@@ -94,9 +105,10 @@ function Builder({
   const [announcement, setAnnouncement] = useState("")
   const { status, error, flush } = useAutosave(resume.id, draft, false)
   const library = useMemo(() => buildLookup(entries, skills), [entries, skills])
+  const { collapsed, toggle, setAll } = useCollapsed(resume.id)
   const context = useMemo(
-    () => ({ draft, update: setDraft, library, announce: setAnnouncement }),
-    [draft, library],
+    () => ({ draft, update: setDraft, library, announce: setAnnouncement, collapsed, toggle }),
+    [draft, library, collapsed, toggle],
   )
 
   // Keep the cached copy in step, so coming back to this page shows the latest draft.
@@ -221,6 +233,29 @@ function Builder({
               <AIPanel resume={resume} saveVersion={saveVersion} />
             </div>
           <div className={`flex min-w-0 flex-col gap-5 ${view === "edit" ? "" : view === "ai" ? "hidden" : "hidden lg:flex"}`}>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Cards">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setAll(["details", "header", ...draft.sections.map((s) => s.id)])
+                  setAnnouncement("Collapsed every card.")
+                }}
+              >
+                <ChevronsDownUpIcon aria-hidden /> Collapse all
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={collapsed.size === 0}
+                onClick={() => {
+                  setAll([])
+                  setAnnouncement("Expanded every card.")
+                }}
+              >
+                <ChevronsUpDownIcon aria-hidden /> Expand all
+              </Button>
+            </div>
             <ResumeDetails resume={resume} />
             <HeaderEditor />
             {draft.sections.map((section, i) => (
@@ -383,6 +418,7 @@ function ResumeDetails({ resume }: { resume: Resume }) {
   const jobs = useJobs()
   const [title, setTitle] = useState(resume.title)
   const [titleError, setTitleError] = useState<string | null>(null)
+  const open = !useBuilder().collapsed.has("details")
 
   function saveTitle() {
     const value = title.trim()
@@ -397,10 +433,14 @@ function ResumeDetails({ resume }: { resume: Resume }) {
 
   return (
     <section aria-labelledby="details-heading" className="flex flex-col gap-4 border-2 border-pow-black bg-pow-white p-3 shadow-brutal-sm sm:p-4 md:p-5">
-      <h2 id="details-heading" className="text-xl font-extrabold">
-        Resume details
-      </h2>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="flex items-center gap-2">
+        <CollapseButton id="details" name="Resume details" controls="details-body" />
+        <h2 id="details-heading" className="text-xl font-extrabold">
+          Resume details
+        </h2>
+      </div>
+      {!open && <CollapsedSummary>{[resume.title, resume.jobs ? `for ${resume.jobs.title}` : null].filter(Boolean).join(" ")}</CollapsedSummary>}
+      <div id="details-body" hidden={!open} className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="resume-title">Title</Label>
           <Input

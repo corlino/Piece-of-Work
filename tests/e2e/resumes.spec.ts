@@ -176,4 +176,34 @@ test.describe("Resume builder", () => {
     await expect(page.getByText(`Deleted ${resumeTitle}.`)).toBeVisible()
     await expect(page.getByRole("link", { name: resumeTitle })).toHaveCount(0)
   })
+
+  test("cards collapse, and stay collapsed after a reload", async ({ page }, info) => {
+    const resumeTitle = `E2E Collapse ${Date.now()}-${info.project.name}`
+    names.resumeTitles.push(resumeTitle)
+
+    await page.goto("/resumes/new")
+    await page.getByLabel("Title").fill(resumeTitle)
+    await page.getByRole("button", { name: "Create resume" }).click()
+    await expect(page.getByRole("heading", { level: 1, name: resumeTitle })).toBeVisible()
+
+    const experience = page.getByRole("region", { name: "Experience" })
+    const toggle = experience.getByRole("button", { name: "Experience contents" })
+    await expect(toggle).toHaveAttribute("aria-expanded", "true")
+    await expect(experience.getByLabel("Section heading")).toBeVisible()
+
+    await toggle.click()
+    await expect(toggle).toHaveAttribute("aria-expanded", "false")
+    await expect(experience.getByLabel("Section heading")).toBeHidden()
+    await expect(experience.getByText("Empty")).toBeVisible()
+    await expectAccessible(page)
+
+    await page.reload()
+    await expect(page.getByRole("button", { name: "Experience contents" })).toHaveAttribute("aria-expanded", "false")
+
+    await page.getByRole("button", { name: "Collapse all" }).click()
+    await expect(page.getByLabel("Name", { exact: true })).toBeHidden()
+    await page.getByRole("button", { name: "Expand all" }).click()
+    await expect(page.getByLabel("Name", { exact: true })).toBeVisible()
+    await expect(experience.getByLabel("Section heading")).toBeVisible()
+  })
 })

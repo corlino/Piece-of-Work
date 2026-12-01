@@ -26,13 +26,15 @@ import { MAX_LINE, MAX_TEXT, SECTION_LABEL, isListSection, type ResumeEntry, typ
 
 import { BlockList } from "./block-list"
 import { focusAfterMove, useBuilder } from "./builder-context"
+import { CollapseButton, CollapsedSummary, plural } from "./collapse-button"
 import { LibraryPicker } from "./library-picker"
 
 const NOUN: Record<string, string> = { summary: "paragraph", skills: "skill", custom: "line" }
 
 /** One resume section: its heading, order controls and content. */
 export function SectionEditor({ section, index, total }: { section: ResumeSection; index: number; total: number }) {
-  const { update, announce } = useBuilder()
+  const { update, announce, collapsed } = useBuilder()
+  const open = !collapsed.has(section.id)
   const prefix = `section-${section.id}`
   const headingId = `${prefix}-heading`
   const name = section.title || SECTION_LABEL[section.type]
@@ -42,11 +44,14 @@ export function SectionEditor({ section, index, total }: { section: ResumeSectio
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4 border-2 border-pow-black bg-pow-white p-3 shadow-brutal-sm sm:p-4 md:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <p className="text-xs font-bold tracking-widest uppercase text-pow-dark-grey">{SECTION_LABEL[section.type]}</p>
-          <h2 id={headingId} className="text-xl font-extrabold break-words">
-            {name}
-          </h2>
+        <div className="flex min-w-0 items-start gap-2">
+          <CollapseButton id={section.id} name={name} controls={`${prefix}-body`} />
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="text-xs font-bold tracking-widest uppercase text-pow-dark-grey">{SECTION_LABEL[section.type]}</p>
+            <h2 id={headingId} className="text-xl font-extrabold break-words">
+              {name}
+            </h2>
+          </div>
         </div>
         <div className="flex shrink-0 gap-1">
           <Button
@@ -81,6 +86,8 @@ export function SectionEditor({ section, index, total }: { section: ResumeSectio
         </div>
       </div>
 
+      {!open && <CollapsedSummary>{sectionSummary(section)}</CollapsedSummary>}
+      <div id={`${prefix}-body`} hidden={!open} className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
         <Label htmlFor={`${prefix}-title`}>Section heading</Label>
         <Input
@@ -127,8 +134,18 @@ export function SectionEditor({ section, index, total }: { section: ResumeSectio
           ))}
         </ol>
       )}
+      </div>
     </section>
   )
+}
+
+function sectionSummary(section: ResumeSection): string {
+  if (isListSection(section.type)) {
+    return section.blocks.length ? plural(section.blocks.length, NOUN[section.type] ?? "line") : "Empty"
+  }
+  if (section.entries.length === 0) return "Empty"
+  const points = section.entries.reduce((n, e) => n + e.blocks.length, 0)
+  return [plural(section.entries.length, "entry", "entries"), points ? plural(points, "point") : null].filter(Boolean).join(" · ")
 }
 
 function RemoveSection({ section, name, empty }: { section: ResumeSection; name: string; empty: boolean }) {
@@ -178,8 +195,9 @@ const ENTRY_FIELDS: { key: keyof ResumeEntry; label: string; wide?: boolean; lon
 ]
 
 function EntryEditor({ section, entry, index, total }: { section: ResumeSection; entry: ResumeEntry; index: number; total: number }) {
-  const { update, announce, library } = useBuilder()
+  const { update, announce, library, collapsed } = useBuilder()
   const [open, setOpen] = useState(entry.source === null && !entry.title)
+  const expanded = !collapsed.has(entry.id)
   const prefix = `entry-${entry.id}`
   const libraryEntry = entry.source ? library.entriesById.get(entry.source.entryId) : undefined
   const stale = libraryEntry ? isStale(entry, libraryEntry) : false
@@ -189,6 +207,8 @@ function EntryEditor({ section, entry, index, total }: { section: ResumeSection;
   return (
     <li className="flex flex-col gap-3 border-2 border-pow-black bg-pow-off-white p-2 sm:p-3 md:p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 items-start gap-2">
+          <CollapseButton id={entry.id} name={name} controls={`${prefix}-body`} />
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="font-extrabold break-words">{name}</h3>
           {entry.dates && <p className="text-xs font-semibold text-pow-dark-grey">{entry.dates}</p>}
@@ -198,6 +218,8 @@ function EntryEditor({ section, entry, index, total }: { section: ResumeSection;
             {entry.source && !libraryEntry && <Badge variant="outline">No longer in your library</Badge>}
             {stale && <Badge variant="default">Library updated</Badge>}
           </div>
+          {!expanded && <CollapsedSummary>{entry.blocks.length ? plural(entry.blocks.length, "point") : "No points"}</CollapsedSummary>}
+        </div>
         </div>
         <div className="flex shrink-0 gap-1">
           <Button
@@ -244,6 +266,7 @@ function EntryEditor({ section, entry, index, total }: { section: ResumeSection;
         </div>
       </div>
 
+      <div id={`${prefix}-body`} hidden={!expanded} className="flex flex-col gap-3">
       {stale && libraryEntry && (
         <div className="flex flex-col gap-2 border-2 border-pow-black bg-pow-white p-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm font-semibold">
@@ -306,6 +329,7 @@ function EntryEditor({ section, entry, index, total }: { section: ResumeSection;
         addLabel="Add a point for this resume"
         onChange={(fn) => change((e) => ({ ...e, blocks: fn(e.blocks) }))}
       />
+      </div>
     </li>
   )
 }

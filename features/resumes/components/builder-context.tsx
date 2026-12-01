@@ -20,6 +20,9 @@ type BuilderContextValue = {
   library: LibraryLookup
   /** Say something to screen readers through the builder's live region. */
   announce: (message: string) => void
+  /** Ids of the cards that are collapsed ("details", "header", section and entry ids). */
+  collapsed: ReadonlySet<string>
+  toggle: (id: string) => void
 }
 
 export const BuilderContext = createContext<BuilderContextValue | null>(null)
