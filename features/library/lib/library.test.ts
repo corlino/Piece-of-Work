@@ -109,6 +109,14 @@ describe("entry form", () => {
     const language = formToEntry({ ...emptyEntryForm("language"), title: "French", level: "Fluent", start: "2020-01" })
     expect(language).toMatchObject({ start_date: null, organization: null, details: { level: "Fluent" } })
 
+    const project = formToEntry({
+      ...emptyEntryForm("project"),
+      title: "Budget app",
+      tools: "React, Supabase",
+      url: "https://demo.example.com",
+    })
+    expect(project.details).toEqual({ tools: ["React", "Supabase"], url: "https://demo.example.com" })
+
     const award = formToEntry({ ...emptyEntryForm("award"), title: "Best in show", start: "2022-05", end: "2023-01" })
     expect(award).toMatchObject({ start_date: "2022-05-01", end_date: null, is_current: false })
   })

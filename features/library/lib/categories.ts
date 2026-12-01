@@ -140,6 +140,7 @@ export const CATEGORY: Record<LibraryCategory, CategoryConfig> = {
     endLabel: "End date",
     current: "Ongoing",
     description: "Description",
+    tools: true,
     url: "Project link",
     itemKinds: ["bullet"],
     skills: true,
