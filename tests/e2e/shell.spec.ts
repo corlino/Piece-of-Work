@@ -4,10 +4,10 @@ import { expect, test } from "@playwright/test"
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 
 const routes = [
-  { path: "/jobs", heading: "The board" },
-  { path: "/library", heading: "Master Library" },
-  { path: "/resumes", heading: "Resumes" },
-  { path: "/letters", heading: "Cover letters" },
+  { path: "/jobs", heading: "Job Watch" },
+  { path: "/library", heading: "Panopticon" },
+  { path: "/resumes", heading: "Resume Soup" },
+  { path: "/letters", heading: "Manifesto" },
   { path: "/settings", heading: "Settings" },
 ]
 

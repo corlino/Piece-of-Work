@@ -4,7 +4,7 @@
 
 Personal job-search platform with four features: **Job Watch** (Kanban job
 board), **Panopticon** (the master library), **Resume Soup** (resume builder +
-AI assist) and **Better Letter** (cover letters + AI assist). Single
+AI assist) and **Manifesto** (cover letters + AI assist). Single
 user, $0 running cost. The PRD predates the names: its "Master Library" is
 Panopticon, which the PRD files under Resume Soup.
 
@@ -44,8 +44,14 @@ fixture suite). Each ends deployable.
   mobile bar and sign-in card; the embossed white one on the sign-in panel).
   Files in `public/brand/`. The favicon and home-screen icon are the black
   background version (`app/icon.png`, `app/apple-icon.png`).
-- Navigation lists the four features (`components/shell/nav-items.ts`). On
-  phones the bottom bar holds them and Settings is the gear in the top bar.
+- Navigation lists the four features (`components/shell/nav-items.ts`), by
+  name only. On phones the bottom bar holds them and Settings is the gear in
+  the top bar.
+- Page headers have no small label above them. A feature's main page is
+  headed with the feature's name (Job Watch, Panopticon, Resume Soup,
+  Manifesto); pages for one item are headed with its title.
+- Manifesto was called Better Letter; its code lives in `features/letters`
+  and its pages under `/letters`.
 - Phones: small buttons (`sm`, `icon-sm`) grow to 40px below `md`; page
   descriptions are hidden below `sm`; dialogs scroll within the screen; the
   builder's Edit / AI / Preview switch sticks under the top bar.
@@ -157,7 +163,7 @@ fixture suite). Each ends deployable.
   Production scope uses it, Preview and local use dev. Migrations go to dev,
   then `npm run db:push:prod`. `scripts/import-export.mjs` loads an export
   into an empty project. Details: `docs/production.md`.
-- Better Letter (`features/letters`) follows the resume pattern: `cover_letters`
+- Manifesto (`features/letters`) follows the resume pattern: `cover_letters`
   holds a validated draft (`lib/snapshot.ts`, template `letter-v1`) and
   `cover_letter_versions` immutable copies. The header has the resume's shape
   and is edited with the same fields (`HeaderFields`). The body is paragraph
@@ -166,7 +172,7 @@ fixture suite). Each ends deployable.
   ids) for the AI draft. PDF at `app/api/letters/[id]/pdf`, same font and
   tokens as resumes; "Copy text" copies the whole letter or the greeting to
   the signature (for a form's text box).
-- Better Letter AI draft: the letter reuses the job description analysis
+- Manifesto AI draft: the letter reuses the job description analysis
   (`analyze()` takes a resume or letter target; `cover_letters.analysis_id`),
   so a job already analysed for a resume costs no call. Highlights are
   pre-ticked in code (`suggestPicks` in `features/letters/lib/ai.ts`: keyword

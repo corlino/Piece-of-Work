@@ -50,7 +50,6 @@ function NewResumeForm({ jobs, job }: { jobs: Job[]; job: Job | null }) {
         <ArrowLeftIcon aria-hidden className="size-4" /> {job ? "Back to the job" : "All resumes"}
       </Link>
       <PageHeader
-        eyebrow="Resume Soup"
         title="New resume"
         description="It starts with your profile's contact details and empty Summary, Experience, Education and Skills sections. Fill them from your library."
       />

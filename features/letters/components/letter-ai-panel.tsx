@@ -62,7 +62,7 @@ export function useLetterPicks(letter: Letter, choices: AIChoices) {
   return { picks: choices.picks ?? suggested ?? EMPTY_PICKS, suggested, result, analysis, entries, skills }
 }
 
-/** Better Letter's AI draft (PRD 8): job analysis, highlights to draw on, tone and length. */
+/** Manifesto's AI draft (PRD 8): job analysis, highlights to draw on, tone and length. */
 export function LetterAIPanel({
   letter,
   draft,

@@ -47,7 +47,6 @@ function NewLetterForm({ jobs, job }: { jobs: Job[]; job: Job | null }) {
         <ArrowLeftIcon aria-hidden className="size-4" /> {job ? "Back to the job" : "All letters"}
       </Link>
       <PageHeader
-        eyebrow="Better Letter"
         title="New cover letter"
         description="It starts with your profile's contact details, today's date, the job's company and four empty paragraphs to write."
       />

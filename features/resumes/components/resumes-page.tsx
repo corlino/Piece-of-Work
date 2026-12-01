@@ -37,8 +37,7 @@ export function ResumesPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Resume Soup"
-        title="Resumes"
+        title="Resume Soup"
         description="Tailored resumes assembled from your library. Editing the library never changes them."
         actions={resumes.data && resumes.data.length > 0 ? newButton : undefined}
       />

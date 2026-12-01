@@ -21,7 +21,7 @@ function SidebarLink({ item, pathname }: { item: NavItem; pathname: string }) {
         className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm font-semibold text-pow-muted"
       >
         <Icon className="size-5 shrink-0" aria-hidden />
-        <ItemText item={item} />
+        {item.label}
         <span className="ml-auto border border-pow-muted px-1 text-[10px] font-bold tracking-wide uppercase">
           Soon
         </span>
@@ -41,18 +41,8 @@ function SidebarLink({ item, pathname }: { item: NavItem; pathname: string }) {
       )}
     >
       <Icon className="size-5 shrink-0" aria-hidden />
-      <ItemText item={item} />
-    </Link>
-  )
-}
-
-function ItemText({ item }: { item: NavItem }) {
-  if (!item.description) return item.label
-  return (
-    <span className="flex flex-col leading-tight">
       {item.label}
-      <span className="text-xs font-medium text-pow-dark-grey">{item.description}</span>
-    </span>
+    </Link>
   )
 }
 
