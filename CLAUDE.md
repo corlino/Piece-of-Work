@@ -2,9 +2,11 @@
 
 # Piece of Work
 
-Personal job-search platform: **Job Watch** (Kanban tracker) and **Resume Soup**
-(master experience library + modular resume builder with AI analysis). Better
-Letter (cover letters) is a future module. Single user, $0 running cost.
+Personal job-search platform with four features: **Job Watch** (Kanban job
+board), **Panopticon** (the master library), **Resume Soup** (resume builder +
+AI assist) and **Better Letter** (cover letters + AI assist, Phase 2). Single
+user, $0 running cost. The PRD predates the names: its "Master Library" is
+Panopticon, which the PRD files under Resume Soup.
 
 ## Source documents (Claude Docs)
 
@@ -42,6 +44,11 @@ fixture suite). Each ends deployable.
   mobile bar and sign-in card; the embossed white one on the sign-in panel).
   Files in `public/brand/`. The favicon and home-screen icon are the black
   background version (`app/icon.png`, `app/apple-icon.png`).
+- Navigation lists the four features (`components/shell/nav-items.ts`). On
+  phones the bottom bar holds them and Settings is the gear in the top bar.
+- Phones: small buttons (`sm`, `icon-sm`) grow to 40px below `md`; page
+  descriptions are hidden below `sm`; dialogs scroll within the screen; the
+  builder's Edit / AI / Preview switch sticks under the top bar.
 - No dark theme; the identity is red/white/black by design.
 - Muted text is `#6B6B6B`, not `#777777` (style guide 13).
 - Red text only at large sizes. Small red labels use black text on a red block.

@@ -25,12 +25,13 @@ const buttonVariants = cva(
           "border-transparent bg-transparent hover:border-pow-black hover:bg-pow-off-white aria-expanded:border-pow-black",
         link: "border-transparent text-pow-black underline decoration-2 underline-offset-4 hover:decoration-pow-red",
       },
+      // Small sizes grow to 40px on phones, where they're tapped (style guide 11.1).
       size: {
-        sm: "h-8 px-3 text-sm [&_svg:not([class*='size-'])]:size-4",
+        sm: "h-10 px-3 md:h-8 text-sm [&_svg:not([class*='size-'])]:size-4",
         default: "h-10 px-4 text-sm",
         lg: "h-12 px-6 text-base",
         icon: "size-10",
-        "icon-sm": "size-8 [&_svg:not([class*='size-'])]:size-4",
+        "icon-sm": "size-10 md:size-8 [&_svg:not([class*='size-'])]:size-4",
         "icon-lg": "size-12",
       },
     },

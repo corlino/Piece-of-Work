@@ -13,7 +13,7 @@ export function PageHeader({ eyebrow, title, description, actions, className }: 
   return (
     <header
       className={cn(
-        "flex flex-col gap-4 border-b-3 border-pow-black pb-6 sm:flex-row sm:items-end sm:justify-between",
+        "flex flex-col gap-4 border-b-3 border-pow-black pb-4 sm:flex-row sm:pb-6 sm:items-end sm:justify-between",
         className
       )}
     >
@@ -24,11 +24,12 @@ export function PageHeader({ eyebrow, title, description, actions, className }: 
             {eyebrow}
           </p>
         )}
-        <h1 className="font-display text-4xl leading-[0.95] tracking-tight uppercase md:text-5xl">
+        <h1 className="font-display text-3xl leading-[0.95] tracking-tight uppercase sm:text-4xl md:text-5xl">
           {title}
         </h1>
+        {/* Phones skip the description so the content starts on the first screen. */}
         {description && (
-          <p className="mt-3 max-w-prose text-base font-medium text-pow-dark-grey">{description}</p>
+          <p className="mt-3 hidden max-w-prose sm:block text-base font-medium text-pow-dark-grey">{description}</p>
         )}
       </div>
       {actions && <div className="flex shrink-0 flex-wrap gap-3">{actions}</div>}

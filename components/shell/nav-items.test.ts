@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { isActive, navGroups } from "./nav-items"
+import { features, isActive } from "./nav-items"
 
 describe("isActive", () => {
   it("matches the route itself and its children", () => {
@@ -14,10 +14,9 @@ describe("isActive", () => {
   })
 })
 
-describe("navGroups", () => {
-  it("lists the Phase 1 modules and marks Better Letter as coming soon", () => {
-    expect(navGroups.map((g) => g.label)).toEqual(["Job Watch", "Resume Soup", "Better Letter"])
-    const letters = navGroups.find((g) => g.label === "Better Letter")!
-    expect(letters.items.every((i) => i.comingSoon)).toBe(true)
+describe("features", () => {
+  it("lists the four features and marks Better Letter as coming soon", () => {
+    expect(features.map((f) => f.label)).toEqual(["Job Watch", "Panopticon", "Resume Soup", "Better Letter"])
+    expect(features.filter((f) => f.comingSoon).map((f) => f.label)).toEqual(["Better Letter"])
   })
 })

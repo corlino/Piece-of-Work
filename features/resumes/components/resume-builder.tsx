@@ -169,7 +169,7 @@ function Builder({
                 </p>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center">
               <SaveIndicator status={status} error={error} onRetry={() => void flush()} />
               <SaveVersion
                 onSave={async (note) => {
@@ -185,7 +185,7 @@ function Builder({
                 }}
               />
               <Button variant="outline" onClick={() => void openPdf()}>
-                <ExternalLinkIcon aria-hidden /> View exact PDF<span className="sr-only"> (opens in a new tab)</span>
+                <ExternalLinkIcon aria-hidden /> View <span className="hidden sm:inline">exact </span>PDF<span className="sr-only"> (opens in a new tab)</span>
               </Button>
               <Button onClick={() => void downloadPdf()}>
                 <FileDownIcon aria-hidden /> Download PDF
@@ -198,8 +198,8 @@ function Builder({
           {announcement}
         </p>
 
-        {/* Phones: separate Edit, AI and Preview views (style guide 11.1). */}
-        <div className="grid grid-cols-3 border-2 border-pow-black lg:hidden" role="group" aria-label="Show">
+        {/* Phones: separate Edit, AI and Preview views (style guide 11.1), kept in reach under the top bar. */}
+        <div className="sticky top-14 z-30 grid grid-cols-3 border-2 border-pow-black bg-pow-white md:top-0 lg:hidden" role="group" aria-label="Show">
           {(["edit", "ai", "preview"] as const).map((v) => (
             <ViewButton key={v} pressed={view === v} onClick={() => setView(v)}>
               {VIEW_LABEL[v]}
@@ -287,7 +287,7 @@ function ViewButton({ pressed, onClick, children }: { pressed: boolean; onClick:
 
 function SaveIndicator({ status, error, onRetry }: { status: SaveStatus; error: string | null; onRetry: () => void }) {
   return (
-    <div role="status" aria-live="polite" className="flex items-center gap-2 text-sm font-bold">
+    <div role="status" aria-live="polite" className="col-span-2 flex items-center gap-2 text-sm font-bold">
       {status === "error" ? (
         <>
           <span aria-hidden className="inline-block size-2.5 bg-pow-red" />
@@ -396,7 +396,7 @@ function ResumeDetails({ resume }: { resume: Resume }) {
   }
 
   return (
-    <section aria-labelledby="details-heading" className="flex flex-col gap-4 border-2 border-pow-black bg-pow-white p-4 shadow-brutal-sm md:p-5">
+    <section aria-labelledby="details-heading" className="flex flex-col gap-4 border-2 border-pow-black bg-pow-white p-3 shadow-brutal-sm sm:p-4 md:p-5">
       <h2 id="details-heading" className="text-xl font-extrabold">
         Resume details
       </h2>

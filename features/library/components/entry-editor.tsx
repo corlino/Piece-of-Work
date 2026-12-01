@@ -77,7 +77,7 @@ export function EntryEditorPage() {
         className="flex items-center gap-2 self-start text-sm font-bold underline decoration-2 underline-offset-4"
       >
         <ArrowLeftIcon aria-hidden className="size-4" />
-        Back to the library
+        Back to Panopticon
       </Link>
       {body}
     </div>
@@ -325,7 +325,7 @@ function DeleteEntry({ entry }: { entry: LibraryEntry }) {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this from your library?</AlertDialogTitle>
             <AlertDialogDescription className="font-medium text-pow-dark-grey">
-              {entry.title} and everything in it will be removed from the Master Library. This can&apos;t be undone.
+              {entry.title} and everything in it will be removed from Panopticon. This can&apos;t be undone.
               Resumes you&apos;ve already made keep their own copy.
             </AlertDialogDescription>
           </AlertDialogHeader>

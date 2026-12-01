@@ -171,7 +171,7 @@ export function AIPanel({ resume, saveVersion }: { resume: Resume; saveVersion: 
         )}
 
         <p className="text-xs font-semibold text-pow-dark-grey">
-          Sends the job description and your Master Library text (never your contact details) to the AI provider.
+          Sends the job description and your library text (never your contact details) to the AI provider.
         </p>
 
         <div className="flex flex-wrap items-center gap-2">

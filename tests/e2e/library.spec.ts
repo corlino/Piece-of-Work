@@ -81,7 +81,7 @@ test.describe("Master Library", () => {
     await expectAccessible(page)
 
     // The card in the library shows the summary, and search finds item text.
-    await page.getByRole("link", { name: "Back to the library" }).click()
+    await page.getByRole("link", { name: "Back to Panopticon" }).click()
     const card = page.getByRole("article").filter({ hasText: title })
     await expect(card).toContainText("Mar 2021 – Present")
     await expect(card).toContainText("2 responsibilities · 1 achievement")
