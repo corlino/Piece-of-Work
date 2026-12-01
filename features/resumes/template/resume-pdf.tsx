@@ -1,9 +1,10 @@
+import { Fragment } from "react"
 import { Document, Font, Link, Page, StyleSheet, Text, View } from "@react-pdf/renderer"
 
 import { printableSections } from "../lib/build"
-import type { ResumeEntry, ResumeSection, ResumeSnapshot } from "../lib/snapshot"
+import type { ResumeEntry, ResumeSection, ResumeSnapshot, SectionType } from "../lib/snapshot"
 
-import { contactParts, displayUrl, entryHeading, entrySubtitle, safeHref } from "./contact"
+import { contactParts, displayUrl, entryHeading, entrySubtitle, safeHref, titleLink, type TextPart } from "./contact"
 import { COLOR, FONT, FONT_FILES, PAGE, SPACE } from "./tokens"
 
 let registeredFrom: string | null = null
@@ -57,7 +58,9 @@ const s = StyleSheet.create({
   bulletMark: { width: SPACE.bulletIndent },
   bulletText: { flex: 1 },
   small: { fontSize: FONT.small, marginTop: 2 },
-  link: { color: COLOR.text, textDecoration: "none" },
+  // Underlined so a reader can tell it's clickable, in the colour of the text around it.
+  link: { color: COLOR.text, textDecoration: "underline" },
+  contactLink: { color: COLOR.muted, textDecoration: "underline" },
 })
 
 export function ResumeDocument({ snapshot, title }: { snapshot: ResumeSnapshot; title: string }) {
@@ -70,7 +73,11 @@ export function ResumeDocument({ snapshot, title }: { snapshot: ResumeSnapshot; 
           <View style={s.header}>
             {header.name ? <Text style={s.name}>{header.name}</Text> : null}
             {header.headline ? <Text style={s.headline}>{header.headline}</Text> : null}
-            {contact.length > 0 ? <Text style={s.contact}>{contact.join("  |  ")}</Text> : null}
+            {contact.length > 0 ? (
+              <Text style={s.contact}>
+                <Parts parts={contact} linkStyle={s.contactLink} />
+              </Text>
+            ) : null}
           </View>
         )}
         {printableSections(snapshot).map((section) => (
@@ -99,20 +106,47 @@ function PdfSection({ section }: { section: ResumeSection }) {
       ) : section.type === "custom" ? (
         section.blocks.map((b) => <Bullet key={b.id} text={b.text} />)
       ) : (
-        section.entries.map((e) => <PdfEntry key={e.id} entry={e} />)
+        section.entries.map((e) => <PdfEntry key={e.id} entry={e} type={section.type} />)
       )}
     </View>
   )
 }
 
-function PdfEntry({ entry }: { entry: ResumeEntry }) {
+/** Pieces joined by " | ", with the links clickable. */
+function Parts({ parts, linkStyle }: { parts: TextPart[]; linkStyle: { color: string; textDecoration: "underline" } }) {
+  return parts.map((p, i) => (
+    <Fragment key={i}>
+      {i > 0 ? "  |  " : null}
+      {p.href ? (
+        <Link src={p.href} style={linkStyle}>
+          {p.text}
+        </Link>
+      ) : (
+        p.text
+      )}
+    </Fragment>
+  ))
+}
+
+function PdfEntry({ entry, type }: { entry: ResumeEntry; type: SectionType }) {
   const heading = entryHeading(entry)
   const subtitle = entrySubtitle(entry)
+  const inline = titleLink(type, entry)
   return (
     <View style={s.entry}>
       <View wrap={false}>
         <View style={s.entryTop}>
-          <Text style={s.entryTitle}>{heading}</Text>
+          <Text style={s.entryTitle}>
+            {heading}
+            {inline ? (
+              <>
+                {heading ? " – " : null}
+                <Link src={inline.href} style={s.link}>
+                  {inline.label}
+                </Link>
+              </>
+            ) : null}
+          </Text>
           {entry.dates ? <Text style={s.dates}>{entry.dates}</Text> : null}
         </View>
         {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
@@ -122,7 +156,7 @@ function PdfEntry({ entry }: { entry: ResumeEntry }) {
         <Bullet key={b.id} text={b.text} />
       ))}
       {entry.tools.trim() ? <Text style={s.small}>Tools: {entry.tools}</Text> : null}
-      {entry.link.trim() ? (
+      {entry.link.trim() && !inline ? (
         <Text style={s.small}>
           {safeHref(entry.link) ? (
             <Link src={safeHref(entry.link)!} style={s.link}>

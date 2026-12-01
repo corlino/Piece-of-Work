@@ -42,4 +42,31 @@ describe("classic-v1 PDF", () => {
     // The empty Education section is left out.
     expect(text).not.toContain("EDUCATION")
   }, 30_000)
+
+  it("makes links clickable, with project links as Demo after the title", async () => {
+    registerResumeFonts(path.join(process.cwd(), "public", FONT_DIR))
+    const snapshot = initialSnapshot({
+      full_name: "Sam Lee",
+      email: "sam@example.com",
+      phone: null,
+      location: null,
+      links: [{ label: "LinkedIn", url: "https://www.linkedin.com/in/sam/" }],
+    })
+    const projects = createSection("projects")
+    projects.entries.push({ ...customEntry(), title: "Budget app", link: "https://demo.example.com/budget" })
+    snapshot.sections = [projects]
+
+    const element = createElement(ResumeDocument, { snapshot, title: "Test" }) as unknown as Parameters<typeof renderToBuffer>[0]
+    const doc = await getDocumentProxy(new Uint8Array(await renderToBuffer(element)))
+    const { text } = await extractText(doc, { mergePages: true })
+    // ATS parsers read the readable address in the header and "Demo" after the title.
+    expect(text).toContain("linkedin.com/in/sam")
+    expect(text).toMatch(/Budget app\s*–\s*Demo/)
+    expect(text).not.toContain("demo.example.com")
+
+    const links = (await (await doc.getPage(1)).getAnnotations()).map((a: { url?: string }) => a.url).filter(Boolean)
+    expect(links).toEqual(
+      expect.arrayContaining(["mailto:sam@example.com", "https://www.linkedin.com/in/sam/", "https://demo.example.com/budget"]),
+    )
+  }, 30_000)
 })
