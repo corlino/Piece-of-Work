@@ -62,7 +62,7 @@ export function SkillLinker({ entry }: { entry: LibraryEntry }) {
               <Button
                 variant="ghost"
                 size="icon-sm"
-                className="size-7"
+                className="size-10 md:size-7"
                 aria-label={`Unlink ${skill.name}`}
                 disabled={unlink.isPending}
                 onClick={() =>

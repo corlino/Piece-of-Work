@@ -59,7 +59,7 @@ export function ResumesPage() {
         <EmptyState glyph="RS" title="No resumes yet">
           <p>
             Start one here, or from a job in Job Watch so it&apos;s linked to that opportunity. You pick the experience,
-            points and skills from your Master Library, then export an A4 PDF.
+            points and skills from your library in Panopticon, then export an A4 PDF.
           </p>
           <div className="mt-5">{newButton}</div>
         </EmptyState>
@@ -121,7 +121,7 @@ function DeleteResume({ resume }: { resume: ResumeListItem }) {
         <AlertDialogHeader>
           <AlertDialogTitle>Delete {resume.title}?</AlertDialogTitle>
           <AlertDialogDescription className="font-medium text-pow-dark-grey">
-            The resume and all its saved versions are removed for good. Your Master Library and jobs aren&apos;t
+            The resume and all its saved versions are removed for good. Panopticon and your jobs aren&apos;t
             affected.
           </AlertDialogDescription>
         </AlertDialogHeader>

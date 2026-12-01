@@ -40,8 +40,8 @@ export function BoardToolbar({ filters, onChange, showStageFilter, resultCount }
   const filtered = filters.q !== "" || filters.status !== null
 
   return (
-    <div className="flex flex-col gap-3 md:flex-row md:items-end">
-      <div className="flex flex-1 flex-col gap-2">
+    <div className="flex items-end gap-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         <Label htmlFor="job-search">Search</Label>
         <div className="relative">
           <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
@@ -57,7 +57,7 @@ export function BoardToolbar({ filters, onChange, showStageFilter, resultCount }
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:flex">
+      <div className="flex gap-3">
         {showStageFilter && (
           <div className="flex flex-col gap-2 md:w-44">
             <Label htmlFor="job-stage">Stage</Label>
@@ -78,7 +78,7 @@ export function BoardToolbar({ filters, onChange, showStageFilter, resultCount }
           </div>
         )}
 
-        <div className="flex flex-col gap-2 md:w-48">
+        <div className="flex w-36 flex-col gap-2 md:w-48">
           <Label htmlFor="job-sort">Sort</Label>
           <NativeSelect
             id="job-sort"

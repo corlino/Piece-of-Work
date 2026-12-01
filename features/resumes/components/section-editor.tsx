@@ -40,7 +40,7 @@ export function SectionEditor({ section, index, total }: { section: ResumeSectio
   const count = list ? section.blocks.length : section.entries.length
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-4 border-2 border-pow-black bg-pow-white p-4 shadow-brutal-sm md:p-5">
+    <section aria-labelledby={headingId} className="flex flex-col gap-4 border-2 border-pow-black bg-pow-white p-3 shadow-brutal-sm sm:p-4 md:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <p className="text-xs font-bold tracking-widest uppercase text-pow-dark-grey">{SECTION_LABEL[section.type]}</p>
@@ -151,7 +151,7 @@ function RemoveSection({ section, name, empty }: { section: ResumeSection; name:
         <AlertDialogHeader>
           <AlertDialogTitle>Remove {name} from this resume?</AlertDialogTitle>
           <AlertDialogDescription className="font-medium text-pow-dark-grey">
-            Its content leaves this resume, including wording you changed here. Your Master Library isn&apos;t affected,
+            Its content leaves this resume, including wording you changed here. Your library in Panopticon isn&apos;t affected,
             and saved versions keep their copy.
           </AlertDialogDescription>
         </AlertDialogHeader>
@@ -187,7 +187,7 @@ function EntryEditor({ section, entry, index, total }: { section: ResumeSection;
   const change = (fn: (e: ResumeEntry) => ResumeEntry) => update((d) => mapEntry(d, section.id, entry.id, fn))
 
   return (
-    <li className="flex flex-col gap-3 border-2 border-pow-black bg-pow-off-white p-3 md:p-4">
+    <li className="flex flex-col gap-3 border-2 border-pow-black bg-pow-off-white p-2 sm:p-3 md:p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="font-extrabold break-words">{name}</h3>

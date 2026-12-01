@@ -8,7 +8,7 @@ import { cn } from "cn"
 
 import { signOut } from "@/lib/auth/actions"
 
-import { isActive, navGroups, settingsItem, type NavItem } from "./nav-items"
+import { features, isActive, settingsItem, type NavItem } from "./nav-items"
 import { Wordmark } from "./wordmark"
 
 function SidebarLink({ item, pathname }: { item: NavItem; pathname: string }) {
@@ -18,10 +18,10 @@ function SidebarLink({ item, pathname }: { item: NavItem; pathname: string }) {
     return (
       <span
         aria-disabled="true"
-        className="flex h-11 items-center gap-3 px-4 text-sm font-semibold text-pow-muted"
+        className="flex min-h-11 items-center gap-3 px-4 py-2 text-sm font-semibold text-pow-muted"
       >
-        <Icon className="size-5" aria-hidden />
-        {item.label}
+        <Icon className="size-5 shrink-0" aria-hidden />
+        <ItemText item={item} />
         <span className="ml-auto border border-pow-muted px-1 text-[10px] font-bold tracking-wide uppercase">
           Soon
         </span>
@@ -35,14 +35,24 @@ function SidebarLink({ item, pathname }: { item: NavItem; pathname: string }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "relative flex h-11 items-center gap-3 px-4 text-sm font-semibold outline-offset-[-4px] transition-colors hover:bg-pow-off-white",
+        "relative flex min-h-11 items-center gap-3 px-4 py-2 text-sm font-semibold outline-offset-[-4px] transition-colors hover:bg-pow-off-white",
         active &&
           "bg-pow-white font-extrabold before:absolute before:inset-y-1 before:left-0 before:w-1.5 before:bg-pow-red"
       )}
     >
-      <Icon className="size-5" aria-hidden />
-      {item.label}
+      <Icon className="size-5 shrink-0" aria-hidden />
+      <ItemText item={item} />
     </Link>
+  )
+}
+
+function ItemText({ item }: { item: NavItem }) {
+  if (!item.description) return item.label
+  return (
+    <span className="flex flex-col leading-tight">
+      {item.label}
+      <span className="text-xs font-medium text-pow-dark-grey">{item.description}</span>
+    </span>
   )
 }
 
@@ -69,21 +79,14 @@ function SidebarView({ pathname }: { pathname: string }) {
         <Wordmark />
       </div>
 
-      <nav aria-label="Main" className="flex flex-1 flex-col gap-5 overflow-y-auto py-4">
-        {navGroups.map((group) => (
-          <div key={group.label}>
-            <p className="px-4 pb-1 text-[11px] font-bold tracking-widest text-pow-muted uppercase">
-              {group.label}
-            </p>
-            <ul>
-              {group.items.map((item) => (
-                <li key={item.href}>
-                  <SidebarLink item={item} pathname={pathname} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+      <nav aria-label="Main" className="flex-1 overflow-y-auto py-4">
+        <ul className="flex flex-col gap-1">
+          {features.map((item) => (
+            <li key={item.href}>
+              <SidebarLink item={item} pathname={pathname} />
+            </li>
+          ))}
+        </ul>
       </nav>
 
       <div className="border-t-3 border-pow-black py-2">

@@ -29,7 +29,7 @@ export function HeaderEditor() {
   const set = (patch: Partial<ResumeHeader>) => update((d) => ({ ...d, header: { ...d.header, ...patch } }))
 
   return (
-    <section aria-labelledby="header-heading" className="flex flex-col gap-4 border-2 border-pow-black bg-pow-white p-4 shadow-brutal-sm md:p-5">
+    <section aria-labelledby="header-heading" className="flex flex-col gap-4 border-2 border-pow-black bg-pow-white p-3 shadow-brutal-sm sm:p-4 md:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex flex-col gap-1">
           <p className="text-xs font-bold tracking-widest uppercase text-pow-dark-grey">Header</p>

@@ -31,7 +31,7 @@ export function YourData() {
           Export
         </h3>
         <p className="text-sm font-medium text-pow-dark-grey">
-          One JSON file with your jobs and their history, Master Library, resumes and every saved version, AI
+          One JSON file with your jobs and their history, your Panopticon library, resumes and every saved version, AI
           analyses and critiques, synonyms and settings. Keep it as a backup.
         </p>
         <Button asChild variant="outline">

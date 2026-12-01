@@ -229,7 +229,7 @@ export function AnalysisView({ result, synonyms }: { result: AnalysisResult; syn
       </Group>
       <Group title="Recommendations" count={recs.length}>
         <p className="text-xs font-semibold text-pow-dark-grey">
-          Every recommendation points at content in your Master Library. Accepting changes this resume only.
+          Every recommendation points at content in your library (Panopticon). Accepting changes this resume only.
           {result.dropped > 0 &&
             ` ${result.dropped === 1 ? "1 suggestion was" : `${result.dropped} suggestions were`} left out because ${result.dropped === 1 ? "it" : "they"} didn't match your library.`}
         </p>
