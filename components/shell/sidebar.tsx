@@ -79,7 +79,7 @@ function SidebarView({ pathname }: { pathname: string }) {
         </ul>
       </nav>
 
-      <div className="border-t-3 border-pow-black py-2">
+      <div className="border-t-3 border-pow-black pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]">
         <SidebarLink item={settingsItem} pathname={pathname} />
         <form action={signOut}>
           <button

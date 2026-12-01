@@ -247,4 +247,34 @@ test.describe("Manifesto", () => {
     if (isMobile) await page.getByRole("button", { name: "Preview", exact: true }).click()
     await expect(page.getByRole("article", { name: "Letter preview" })).toContainText("role at Playwright Inc")
   })
+
+  test("in the Home Screen app, Download PDF opens the share sheet with the file", async ({ page }, info) => {
+    const letterTitle = `E2E Share ${Date.now()}-${info.project.name}`
+    names.letterTitles.push(letterTitle)
+    // Pretend to be the iPhone Home Screen app, and record what reaches the share sheet.
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "standalone", { value: true })
+      const w = window as unknown as { shared: { name: string; type: string; size: number }[] }
+      w.shared = []
+      Object.defineProperty(navigator, "canShare", { value: () => true })
+      Object.defineProperty(navigator, "share", {
+        value: async ({ files }: { files: File[] }) => {
+          w.shared.push(...files.map((f) => ({ name: f.name, type: f.type, size: f.size })))
+        },
+      })
+    })
+
+    await page.goto("/letters/new")
+    await page.getByLabel("Title").fill(letterTitle)
+    await page.getByRole("button", { name: "Create letter" }).click()
+    await expect(page.getByRole("heading", { level: 1, name: letterTitle })).toBeVisible()
+    await page.getByLabel("Paragraph 1 text").fill("Shared from the Home Screen app.")
+    await page.getByRole("button", { name: "Download PDF" }).click()
+
+    await expect.poll(() => page.evaluate(() => (window as unknown as { shared: unknown[] }).shared.length)).toBe(1)
+    const [file] = await page.evaluate(() => (window as unknown as { shared: { name: string; type: string; size: number }[] }).shared)
+    expect(file.name).toBe(`${letterTitle}.pdf`)
+    expect(file.type).toBe("application/pdf")
+    expect(file.size).toBeGreaterThan(1000)
+  })
 })

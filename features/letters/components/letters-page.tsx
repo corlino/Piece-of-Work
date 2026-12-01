@@ -4,6 +4,7 @@ import Link from "next/link"
 import { BriefcaseIcon, FileDownIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
+import { DownloadLink } from "@/components/editor/download-link"
 import { EmptyState } from "@/components/shell/empty-state"
 import { PageHeader } from "@/components/shell/page-header"
 import {
@@ -97,9 +98,9 @@ function LetterCard({ letter }: { letter: LetterListItem }) {
       </p>
       <div className="relative z-10 mt-auto flex gap-2 pt-2">
         <Button size="sm" variant="outline" asChild>
-          <a href={`/api/letters/${letter.id}/pdf?download=1`} download>
+          <DownloadLink href={`/api/letters/${letter.id}/pdf?download=1`}>
             <FileDownIcon aria-hidden /> PDF<span className="sr-only"> of {letter.title}</span>
-          </a>
+          </DownloadLink>
         </Button>
         <DeleteLetter letter={letter} />
       </div>

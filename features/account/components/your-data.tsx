@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { DownloadIcon, Trash2Icon } from "lucide-react"
 import { toast } from "sonner"
 
+import { DownloadLink } from "@/components/editor/download-link"
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -35,9 +36,9 @@ export function YourData() {
           analyses and critiques, synonyms and settings. Keep it as a backup.
         </p>
         <Button asChild variant="outline">
-          <a href="/api/export" download>
+          <DownloadLink href="/api/export">
             <DownloadIcon aria-hidden /> Export all data
-          </a>
+          </DownloadLink>
         </Button>
       </section>
       <section aria-labelledby="delete-heading" className="flex flex-col items-start gap-2 border-t-2 border-pow-black pt-6">

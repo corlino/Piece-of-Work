@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Sign in" }
 
 export default function LoginPage() {
   return (
-    <div className="grid min-h-dvh md:grid-cols-[1.1fr_1fr]">
+    <div className="grid min-h-dvh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] md:grid-cols-[1.1fr_1fr]">
       {/* Graphic motif panel (style guide 10.2): oversized, cropped red type. */}
       <div
         aria-hidden

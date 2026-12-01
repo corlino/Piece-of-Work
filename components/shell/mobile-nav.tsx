@@ -11,7 +11,8 @@ import { Wordmark } from "./wordmark"
 /** Compact top bar for small screens (style guide 6.3), with Settings at the right. */
 export function MobileTopBar() {
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b-3 border-pow-black bg-pow-white pr-1 pl-4 md:hidden">
+    // The status bar's height (safe-area-inset-top) is added above the 56px bar when it overlaps.
+    <header className="sticky top-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between border-b-3 border-pow-black bg-pow-white pt-[env(safe-area-inset-top)] pr-1 pl-4 md:hidden">
       <Wordmark compact />
       <Suspense fallback={<SettingsLink active={false} />}>
         <SettingsLinkWithPath />

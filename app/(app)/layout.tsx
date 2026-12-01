@@ -17,7 +17,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <MobileTopBar />
           <main
             id="main"
-            className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-6 pb-24 md:px-8 md:pt-8 md:pb-8"
+            className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:pt-8 md:pb-[calc(2rem+env(safe-area-inset-bottom))]"
           >
             {children}
           </main>

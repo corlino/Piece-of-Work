@@ -45,3 +45,22 @@ test.describe("signed in", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible()
   })
 })
+
+test("the app installs to the Home Screen and opens full screen", async ({ browser }) => {
+  // Signed out: iOS reads these when adding to the Home Screen.
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+  const res = await context.request.get("/manifest.webmanifest")
+  expect(res.status()).toBe(200)
+  const manifest = await res.json()
+  expect(manifest).toMatchObject({ display: "standalone", start_url: "/jobs", name: "Piece of Work" })
+  for (const icon of manifest.icons) expect((await context.request.get(icon.src)).status()).toBe(200)
+
+  const page = await context.newPage()
+  await page.goto("/login")
+  await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute("content", "yes")
+  await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute("content", "default")
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /viewport-fit=cover/)
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest")
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1)
+  await context.close()
+})
