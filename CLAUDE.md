@@ -60,6 +60,18 @@ fixture suite). Each ends deployable.
   one-line summary. Which are collapsed is remembered per resume in
   localStorage (`use-collapsed.ts`); everything starts open on first paint.
   Collapsed content stays in the DOM with `hidden`, so `aria-controls` holds.
+- Home Screen app (iPhone): `app/manifest.ts` (`display: "standalone"`,
+  start `/jobs`) plus `appleWebApp` metadata hide Safari's UI. The status bar
+  is "default" (white, dark text), since "black-translucent" always draws
+  white text, unreadable on the white top bar. `viewportFit: "cover"`, so
+  fixed and full-height elements pad with `env(safe-area-inset-*)` (top bar,
+  bottom bar, main, sidebar, sheets, dialogs, login; body for landscape).
+  `/manifest.webmanifest` is excluded from the sign-in redirect in `proxy.ts`.
+- In the Home Screen app, new tabs and downloads open a Safari sheet without
+  the app's cookies, so downloads (PDFs, the data export) fetch the file and
+  open the share sheet instead: `lib/share-file.ts` and `DownloadLink`.
+  `navigator.share` needs a recent tap; if building the file took too long,
+  a "Your file is ready · Share" toast asks for one.
 - No dark theme; the identity is red/white/black by design.
 - Muted text is `#6B6B6B`, not `#777777` (style guide 13).
 - Red text only at large sizes. Small red labels use black text on a red block.

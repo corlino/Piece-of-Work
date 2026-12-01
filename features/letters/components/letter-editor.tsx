@@ -36,6 +36,7 @@ import { useProfile } from "@/features/resumes/api/resumes"
 import { HeaderFields } from "@/features/resumes/components/header-editor"
 import { headerFromProfile } from "@/features/resumes/lib/build"
 import { MAX_LINE, MAX_TEXT } from "@/features/resumes/lib/snapshot"
+import { isStandalone, shareFile } from "@/lib/share-file"
 import { useAutosave } from "@/lib/hooks/use-autosave"
 
 import { saveLetterDraft, saveLetterVersion } from "../api/actions"
@@ -124,6 +125,7 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
   }
 
   async function openPdf() {
+    if (isStandalone()) return sharePdfFromEditor()
     // Open the tab now (popup blockers allow it during the click), then point it at the PDF once saved.
     const tab = window.open("", "_blank")
     if (!(await flush())) {
@@ -135,7 +137,19 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
     else toast.error("Your browser blocked the new tab. Use Download PDF instead.")
   }
 
+  /** Home Screen app: new tabs and downloads lose the sign-in, so share the file instead (lib/share-file.ts). */
+  async function sharePdfFromEditor() {
+    if (!(await flush())) {
+      toast.error("Save failed, so the PDF would be out of date. Try again.")
+      return
+    }
+    const outcome = await shareFile(`${pdfUrl}?download=1`)
+    if (outcome === "failed") toast.error("Couldn't get the PDF. Try again.")
+    if (outcome === "unsupported") toast.error("This device can't share files. Open the app in Safari to download the PDF.")
+  }
+
   async function downloadPdf() {
+    if (isStandalone()) return sharePdfFromEditor()
     if (!(await flush())) {
       toast.error("Save failed, so the PDF would be out of date. Try again.")
       return
@@ -253,7 +267,7 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
 
       {/* Phones: separate Edit, AI and Preview views (style guide 11.1), kept in reach under the top bar. */}
       <div
-        className="sticky top-14 z-30 grid grid-cols-3 border-2 border-pow-black bg-pow-white md:top-0 lg:hidden"
+        className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-30 grid grid-cols-3 border-2 border-pow-black bg-pow-white md:top-0 lg:hidden"
         role="group"
         aria-label="Show"
       >

@@ -22,6 +22,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTr
 import { Skeleton } from "@/components/ui/skeleton"
 import { formatDateTime } from "@/features/jobs/lib/dates"
 
+import { DownloadLink } from "./download-link"
+
 export type VersionSummary = { id: string; version_no: number; note: string | null; created_at: string }
 
 /**
@@ -93,9 +95,9 @@ export function VersionsSheet<T>({
                       <EyeIcon aria-hidden /> View
                     </Button>
                     <Button size="sm" variant="outline" asChild>
-                      <a href={pdfHref(v.version_no)} download>
+                      <DownloadLink href={pdfHref(v.version_no)}>
                         <FileDownIcon aria-hidden /> PDF<span className="sr-only"> of version {v.version_no}</span>
-                      </a>
+                      </DownloadLink>
                     </Button>
                     <RestoreVersion
                       version={v}
