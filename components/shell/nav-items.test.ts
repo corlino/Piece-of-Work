@@ -16,7 +16,7 @@ describe("isActive", () => {
 
 describe("features", () => {
   it("lists the four features, all available", () => {
-    expect(features.map((f) => f.label)).toEqual(["Job Watch", "Panopticon", "Resume Soup", "Better Letter"])
+    expect(features.map((f) => f.label)).toEqual(["Job Watch", "Panopticon", "Resume Soup", "Manifesto"])
     expect(features.filter((f) => f.comingSoon)).toEqual([])
   })
 })

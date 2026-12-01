@@ -166,10 +166,6 @@ function Builder({
           </Link>
           <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
             <div className="min-w-0">
-              <p className="mb-2 text-xs font-bold tracking-widest uppercase">
-                <span className="mr-2 inline-block size-2.5 bg-pow-red align-middle" aria-hidden />
-                Resume Soup
-              </p>
               <h1 className="font-display text-3xl leading-[0.95] tracking-tight break-words uppercase md:text-4xl">{resume.title}</h1>
               {resume.jobs && (
                 <p className="mt-2 flex items-center gap-2 text-sm font-bold">

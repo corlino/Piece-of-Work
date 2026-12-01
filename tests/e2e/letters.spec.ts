@@ -27,11 +27,11 @@ test("the letter PDF route refuses signed-out requests", async ({ browser }) => 
 })
 
 /**
- * Better Letter: write a cover letter for a job, save a version, export the
+ * Manifesto: write a cover letter for a job, save a version, export the
  * PDF, copy the text and delete it. Seeds its job through the API and
  * deletes everything it created afterwards.
  */
-test.describe("Better Letter", () => {
+test.describe("Manifesto", () => {
   test.skip(!process.env.E2E_PASSWORD, "E2E_PASSWORD not set")
 
   const names = { jobTitles: [] as string[], letterTitles: [] as string[], entryTitles: [] as string[], skillNames: [] as string[] }
@@ -131,7 +131,7 @@ test.describe("Better Letter", () => {
 
     // Delete it from the list.
     await page.goto("/letters")
-    await expect(page.getByRole("heading", { level: 1, name: "Cover letters" })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Manifesto" })).toBeVisible()
     await expectAccessible(page)
     await page.getByRole("button", { name: `Delete ${letterTitle}` }).click()
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete letter" }).click()

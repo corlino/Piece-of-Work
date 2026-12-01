@@ -5,7 +5,7 @@ import type { Extraction } from "@/features/ai/lib/schemas"
 import { LENGTH, TONE, type Length, type Tone } from "../lib/ai"
 
 /**
- * Better Letter prompts (TAD 6.4). As with resumes, the job description is
+ * Manifesto prompts (TAD 6.4). As with resumes, the job description is
  * untrusted data, and the no-fabrication rule is stated here and checked
  * again in code (lib/ai.ts).
  */

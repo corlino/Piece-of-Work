@@ -16,7 +16,6 @@ export default function SettingsPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Account"
         title="Settings"
         actions={
           <form action={signOut}>

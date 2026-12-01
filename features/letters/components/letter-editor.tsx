@@ -197,10 +197,6 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
         </Link>
         <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
           <div className="min-w-0">
-            <p className="mb-2 text-xs font-bold tracking-widest uppercase">
-              <span className="mr-2 inline-block size-2.5 bg-pow-red align-middle" aria-hidden />
-              Better Letter
-            </p>
             <h1 className="font-display text-3xl leading-[0.95] tracking-tight break-words uppercase md:text-4xl">
               {letter.title}
             </h1>
@@ -326,19 +322,16 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
 
 const VIEW_LABEL = { edit: "Edit", ai: "AI draft", preview: "Preview" } as const
 
-function Card({ id, eyebrow, title, action, children }: { id: string; eyebrow?: string; title: string; action?: ReactNode; children: ReactNode }) {
+function Card({ id, title, action, children }: { id: string; title: string; action?: ReactNode; children: ReactNode }) {
   return (
     <section
       aria-labelledby={`${id}-heading`}
       className="flex flex-col gap-4 border-2 border-pow-black bg-pow-white p-3 shadow-brutal-sm sm:p-4 md:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          {eyebrow && <p className="text-xs font-bold tracking-widest text-pow-dark-grey uppercase">{eyebrow}</p>}
-          <h2 id={`${id}-heading`} className="text-xl font-extrabold">
-            {title}
-          </h2>
-        </div>
+        <h2 id={`${id}-heading`} className="text-xl font-extrabold">
+          {title}
+        </h2>
         {action}
       </div>
       {children}
@@ -460,7 +453,6 @@ function SenderCard({ draft, update, announce }: { draft: LetterSnapshot; update
   return (
     <Card
       id="sender"
-      eyebrow="From"
       title="Your details"
       action={
         <Button
@@ -491,7 +483,7 @@ const RECIPIENT_FIELDS: { key: keyof LetterRecipient; label: string; placeholder
 
 function RecipientCard({ draft, update }: { draft: LetterSnapshot; update: Update }) {
   return (
-    <Card id="recipient" eyebrow="To" title="Date and recipient">
+    <Card id="recipient" title="Date and recipient">
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField
           id="letter-date"
@@ -559,7 +551,7 @@ function ParagraphsCard({
   }
 
   return (
-    <Card id="paragraphs" eyebrow="Body" title="Paragraphs" action={<p className="text-sm font-bold text-pow-dark-grey">{words} words</p>}>
+    <Card id="paragraphs" title="Paragraphs" action={<p className="text-sm font-bold text-pow-dark-grey">{words} words</p>}>
       <p className="text-xs font-semibold text-pow-muted">
         Most cover letters run 250–400 words. Blank paragraphs are left out of the PDF and the copied text.
       </p>
@@ -766,7 +758,7 @@ function RewriteDialog({
 
 function ClosingCard({ draft, update }: { draft: LetterSnapshot; update: Update }) {
   return (
-    <Card id="closing" eyebrow="End" title="Sign-off">
+    <Card id="closing" title="Sign-off">
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField
           id="letter-signoff"

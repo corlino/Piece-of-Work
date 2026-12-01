@@ -133,10 +133,6 @@ function EntryForm({ category: initialCategory, entry }: { category: LibraryCate
   return (
     <div className="flex flex-col gap-10">
       <header className="flex flex-col gap-2 border-b-3 border-pow-black pb-6">
-        <p className="text-xs font-bold tracking-widest uppercase">
-          <span className="mr-2 inline-block size-2.5 bg-pow-red align-middle" aria-hidden />
-          {c.label}
-        </p>
         <h1 className="font-display text-3xl leading-[0.95] tracking-tight uppercase md:text-4xl">{heading}</h1>
       </header>
 

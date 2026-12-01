@@ -169,7 +169,7 @@ test.describe("Resume builder", () => {
 
     // Delete it from the list.
     await page.goto("/resumes")
-    await expect(page.getByRole("heading", { level: 1, name: "Resumes" })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Resume Soup" })).toBeVisible()
     await expectAccessible(page)
     await page.getByRole("button", { name: `Delete ${resumeTitle}` }).click()
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete resume" }).click()

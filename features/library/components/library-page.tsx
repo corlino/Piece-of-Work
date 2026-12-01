@@ -77,8 +77,7 @@ export function LibraryPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Panopticon"
-        title="Master Library"
+        title="Panopticon"
         description="Your full professional record, stored as reusable pieces. Resumes copy what they use, so editing here never changes a saved resume."
       />
 

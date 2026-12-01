@@ -85,8 +85,7 @@ export function JobsBoard() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Job Watch"
-        title="The board"
+        title="Job Watch"
         description="Every opportunity, from first look to offer."
         actions={
           <Button size="lg" onClick={() => openForm(isMobile ? mobileStage : "interested")}>

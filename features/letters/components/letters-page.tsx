@@ -37,8 +37,7 @@ export function LettersPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        eyebrow="Better Letter"
-        title="Cover letters"
+        title="Manifesto"
         description="Letters written for each job, with the same header as your letters. Export a PDF or copy the text into a form."
         actions={letters.data && letters.data.length > 0 ? newButton : undefined}
       />
@@ -56,7 +55,7 @@ export function LettersPage() {
           </Button>
         </div>
       ) : letters.data.length === 0 ? (
-        <EmptyState glyph="BL" title="No letters yet">
+        <EmptyState glyph="MA" title="No letters yet">
           <p>
             Start one here, or from a job in Job Watch so it&apos;s addressed to that company. Write it in paragraphs,
             then export an A4 PDF or copy the text.

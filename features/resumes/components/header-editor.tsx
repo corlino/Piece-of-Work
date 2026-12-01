@@ -33,14 +33,11 @@ export function HeaderEditor() {
   return (
     <section aria-labelledby="header-heading" className="flex flex-col gap-4 border-2 border-pow-black bg-pow-white p-3 shadow-brutal-sm sm:p-4 md:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-start gap-2">
+        <div className="flex items-center gap-2">
           <CollapseButton id="header" name="Contact details" controls="header-body" />
-          <div className="flex flex-col gap-1">
-            <p className="text-xs font-bold tracking-widest uppercase text-pow-dark-grey">Header</p>
-            <h2 id="header-heading" className="text-xl font-extrabold">
-              Contact details
-            </h2>
-          </div>
+          <h2 id="header-heading" className="text-xl font-extrabold">
+            Contact details
+          </h2>
         </div>
         <Button
           hidden={!open}
