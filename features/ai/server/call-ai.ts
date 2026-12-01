@@ -115,9 +115,11 @@ export type CallAIOptions<T> = {
   fake: () => T
   /** For tests: replaces the real provider models. */
   models?: Partial<Record<Provider, LanguageModel>>
+  /** 0.2 by default, for consistent analysis; writing tasks use a little more. */
+  temperature?: number
 }
 
-export async function callAI<T>({ supabase, schema, instructions, prompt, fake, models }: CallAIOptions<T>): Promise<AICallResult<T>> {
+export async function callAI<T>({ supabase, schema, instructions, prompt, fake, models, temperature = 0.2 }: CallAIOptions<T>): Promise<AICallResult<T>> {
   if (!models && usingFakeAI()) {
     // Test runs share the dev database, so they leave the real meter alone.
     return { output: fake(), provider: "gemini", model: "recorded-fixture", switched: false }
@@ -145,7 +147,7 @@ export async function callAI<T>({ supabase, schema, instructions, prompt, fake, 
           output: Output.object({ schema }),
           instructions,
           prompt,
-          temperature: 0.2,
+          temperature,
           maxRetries: 0,
           abortSignal: AbortSignal.timeout(CALL_TIMEOUT_MS),
           providerOptions: PROVIDER_OPTIONS[provider],

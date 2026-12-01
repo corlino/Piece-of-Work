@@ -166,6 +166,16 @@ fixture suite). Each ends deployable.
   ids) for the AI draft. PDF at `app/api/letters/[id]/pdf`, same font and
   tokens as resumes; "Copy text" copies the whole letter or the greeting to
   the signature (for a form's text box).
+- Better Letter AI draft: the letter reuses the job description analysis
+  (`analyze()` takes a resume or letter target; `cover_letters.analysis_id`),
+  so a job already analysed for a resume costs no call. Highlights are
+  pre-ticked in code (`suggestPicks` in `features/letters/lib/ai.ts`: keyword
+  weights plus recommended targets) and the model sees only the ticked ones.
+  Citations to ids not sent are dropped; numbers in neither the cited library
+  text nor the job description, and placeholders, are shown as "Check before
+  you send it" warnings rather than removed. Drafts and rewrites aren't saved
+  by the server: the editor puts them in the draft, which autosaves, and a
+  paragraph rewrite can be undone from its toast. Writing uses temperature 0.6.
 - Shared editor pieces live in `components/editor/` (A4 preview frame, save
   indicator, Save version dialog, versions sheet) and `lib/hooks/use-autosave.ts`.
 - Malformed ids in URLs are "not found" without a query (`lib/ids.ts`).

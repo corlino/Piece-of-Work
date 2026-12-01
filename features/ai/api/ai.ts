@@ -38,7 +38,7 @@ export class AIRequestError extends Error {
   }
 }
 
-async function post<T>(url: string, body: unknown): Promise<T> {
+export async function post<T>(url: string, body: unknown): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
   const json = await res.json().catch(() => ({}))
   if (!res.ok) throw new AIRequestError(json.error ?? "Something went wrong. Try again.", json.code ?? "error")

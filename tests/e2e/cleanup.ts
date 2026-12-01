@@ -43,7 +43,12 @@ export async function deleteTestData(names: {
       await supabase.from("resumes").delete().in("title", names.resumeTitles)
       if (analyses.length) await supabase.from("ai_analyses").delete().in("id", analyses)
     }
-    if (names.letterTitles?.length) await supabase.from("cover_letters").delete().in("title", names.letterTitles)
+    if (names.letterTitles?.length) {
+      const { data } = await supabase.from("cover_letters").select("analysis_id").in("title", names.letterTitles)
+      const analyses = (data ?? []).map((r) => r.analysis_id).filter((id): id is string => Boolean(id))
+      await supabase.from("cover_letters").delete().in("title", names.letterTitles)
+      if (analyses.length) await supabase.from("ai_analyses").delete().in("id", analyses)
+    }
     if (names.jobTitles?.length) await supabase.from("jobs").delete().in("title", names.jobTitles)
     if (names.entryTitles?.length) await supabase.from("library_entries").delete().in("title", names.entryTitles)
     if (names.skillNames?.length) await supabase.from("skills").delete().in("name", names.skillNames)
