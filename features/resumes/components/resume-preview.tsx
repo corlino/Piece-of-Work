@@ -1,10 +1,10 @@
 "use client"
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react"
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 
 import { printableSections } from "../lib/build"
-import type { ResumeEntry, ResumeSection, ResumeSnapshot } from "../lib/snapshot"
-import { contactParts, displayUrl, entryHeading, entrySubtitle } from "../template/contact"
+import type { ResumeEntry, ResumeSection, ResumeSnapshot, SectionType } from "../lib/snapshot"
+import { contactParts, displayUrl, entryHeading, entrySubtitle, safeHref, titleLink } from "../template/contact"
 import { COLOR, FONT, PAGE, SPACE } from "../template/tokens"
 
 /** CSS pixels per PDF point. */
@@ -83,7 +83,12 @@ export function ResumePreview({ snapshot, label = "Resume preview" }: { snapshot
               {header.headline && <p style={{ fontSize: pt(FONT.headline), marginTop: pt(2) }}>{header.headline}</p>}
               {contact.length > 0 && (
                 <p style={{ fontSize: pt(FONT.contact), color: COLOR.muted, marginTop: pt(4) }}>
-                  {contact.join("  |  ")}
+                  {contact.map((p, i) => (
+                    <Fragment key={i}>
+                      {i > 0 && "  |  "}
+                      {p.href ? <ResumeLink href={p.href}>{p.text}</ResumeLink> : p.text}
+                    </Fragment>
+                  ))}
                 </p>
               )}
             </header>
@@ -129,25 +134,49 @@ function PreviewSection({ section }: { section: ResumeSection }) {
       ) : section.type === "custom" ? (
         <Bullets blocks={section.blocks} />
       ) : (
-        section.entries.map((e) => <PreviewEntry key={e.id} entry={e} />)
+        section.entries.map((e) => <PreviewEntry key={e.id} entry={e} type={section.type} />)
       )}
     </section>
   )
 }
 
-function PreviewEntry({ entry }: { entry: ResumeEntry }) {
+/** A link in the preview, as in the PDF: underlined, in the colour of the text around it. */
+function ResumeLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer" style={{ color: "inherit", textDecoration: "underline" }}>
+      {children}
+    </a>
+  )
+}
+
+function PreviewEntry({ entry, type }: { entry: ResumeEntry; type: SectionType }) {
   const subtitle = entrySubtitle(entry)
+  const heading = entryHeading(entry)
+  const inline = titleLink(type, entry)
+  const href = safeHref(entry.link)
   return (
     <div style={{ marginBottom: pt(SPACE.betweenEntries) }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: pt(12) }}>
-        <h3 style={{ fontSize: pt(FONT.title), fontWeight: 600 }}>{entryHeading(entry)}</h3>
+        <h3 style={{ fontSize: pt(FONT.title), fontWeight: 600 }}>
+          {heading}
+          {inline && (
+            <>
+              {heading && " – "}
+              <ResumeLink href={inline.href}>{inline.label}</ResumeLink>
+            </>
+          )}
+        </h3>
         {entry.dates && <p style={{ fontSize: pt(FONT.small), flexShrink: 0 }}>{entry.dates}</p>}
       </div>
       {subtitle && <p style={{ fontSize: pt(FONT.small), fontStyle: "italic", color: COLOR.muted }}>{subtitle}</p>}
       {entry.description.trim() && <p style={{ marginTop: pt(2), whiteSpace: "pre-line" }}>{entry.description}</p>}
       <Bullets blocks={entry.blocks} />
       {entry.tools.trim() && <p style={{ fontSize: pt(FONT.small), marginTop: pt(2) }}>Tools: {entry.tools}</p>}
-      {entry.link.trim() && <p style={{ fontSize: pt(FONT.small), marginTop: pt(2) }}>{displayUrl(entry.link)}</p>}
+      {entry.link.trim() && !inline && (
+        <p style={{ fontSize: pt(FONT.small), marginTop: pt(2) }}>
+          {href ? <ResumeLink href={href}>{displayUrl(entry.link)}</ResumeLink> : entry.link}
+        </p>
+      )}
     </div>
   )
 }

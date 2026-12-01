@@ -77,6 +77,11 @@ fixture suite). Each ends deployable.
   shared with the HTML preview. Ligatures are off because some ATS parsers
   read "ff" as "f". Don't add `export const runtime`: it fails with
   `cacheComponents`, and Node is already the default.
+- Resume links are clickable (PDF and preview) and underlined. Header links
+  show the readable address, which ATS parsers read. Project links appear as
+  "Title – Demo" and certification links as "Title – Credential"
+  (`titleLink` in `template/contact.ts`); other entry links keep the address
+  on their own line. Only http(s) addresses become links.
 - The live preview renders the same tokens in CSS points; its page breaks are
   approximate, and "View exact PDF" shows the real pages.
 - Tests that render PDFs need `// @vitest-environment node`.
