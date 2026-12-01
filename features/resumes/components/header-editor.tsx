@@ -12,6 +12,7 @@ import { headerFromProfile } from "../lib/build"
 import { MAX_LINE, type ResumeHeader } from "../lib/snapshot"
 
 import { useBuilder } from "./builder-context"
+import { CollapseButton, CollapsedSummary } from "./collapse-button"
 
 const FIELDS: { key: Exclude<keyof ResumeHeader, "links">; label: string; type?: string; autoComplete?: string }[] = [
   { key: "name", label: "Name", autoComplete: "name" },
@@ -23,7 +24,8 @@ const FIELDS: { key: Exclude<keyof ResumeHeader, "links">; label: string; type?:
 
 /** The contact header. It starts as a copy of the profile in Settings. */
 export function HeaderEditor() {
-  const { draft, update, announce } = useBuilder()
+  const { draft, update, announce, collapsed } = useBuilder()
+  const open = !collapsed.has("header")
   const profile = useProfile()
   const header = draft.header
   const set = (patch: Partial<ResumeHeader>) => update((d) => ({ ...d, header: { ...d.header, ...patch } }))
@@ -31,13 +33,17 @@ export function HeaderEditor() {
   return (
     <section aria-labelledby="header-heading" className="flex flex-col gap-4 border-2 border-pow-black bg-pow-white p-3 shadow-brutal-sm sm:p-4 md:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <p className="text-xs font-bold tracking-widest uppercase text-pow-dark-grey">Header</p>
-          <h2 id="header-heading" className="text-xl font-extrabold">
-            Contact details
-          </h2>
+        <div className="flex items-start gap-2">
+          <CollapseButton id="header" name="Contact details" controls="header-body" />
+          <div className="flex flex-col gap-1">
+            <p className="text-xs font-bold tracking-widest uppercase text-pow-dark-grey">Header</p>
+            <h2 id="header-heading" className="text-xl font-extrabold">
+              Contact details
+            </h2>
+          </div>
         </div>
         <Button
+          hidden={!open}
           variant="outline"
           size="sm"
           disabled={!profile.data}
@@ -49,6 +55,8 @@ export function HeaderEditor() {
           <UserRoundIcon aria-hidden /> Use my profile
         </Button>
       </div>
+      {!open && <CollapsedSummary>{[header.name, header.email].filter(Boolean).join(" · ") || "No contact details yet"}</CollapsedSummary>}
+      <div id="header-body" hidden={!open} className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
         {FIELDS.map((f) => (
           <div key={f.key} className={`flex flex-col gap-1.5 ${f.key === "headline" ? "sm:col-span-2" : ""}`}>
@@ -117,6 +125,7 @@ export function HeaderEditor() {
         </Link>
         .
       </p>
+      </div>
     </section>
   )
 }

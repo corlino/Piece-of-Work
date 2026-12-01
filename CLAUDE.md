@@ -49,6 +49,11 @@ fixture suite). Each ends deployable.
 - Phones: small buttons (`sm`, `icon-sm`) grow to 40px below `md`; page
   descriptions are hidden below `sm`; dialogs scroll within the screen; the
   builder's Edit / AI / Preview switch sticks under the top bar.
+- Builder cards (Resume details, Contact details, each section and entry)
+  collapse with a chevron (`collapse-button.tsx`); collapsed cards show a
+  one-line summary. Which are collapsed is remembered per resume in
+  localStorage (`use-collapsed.ts`); everything starts open on first paint.
+  Collapsed content stays in the DOM with `hidden`, so `aria-controls` holds.
 - No dark theme; the identity is red/white/black by design.
 - Muted text is `#6B6B6B`, not `#777777` (style guide 13).
 - Red text only at large sizes. Small red labels use black text on a red block.
