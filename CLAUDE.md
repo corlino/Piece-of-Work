@@ -38,6 +38,10 @@ fixture suite). Each ends deployable.
   `/login?next=…`; RLS is the real protection. Server code uses
   `lib/supabase/server.ts`, Client Components `lib/supabase/client.ts`.
 - Board column order follows the PRD: Interested, Applied, Interview, Rejected, Offered.
+- Logo: `components/shell/logo-mark.tsx` (black puzzle piece in the sidebar,
+  mobile bar and sign-in card; the embossed white one on the sign-in panel).
+  Files in `public/brand/`. The favicon and home-screen icon are the black
+  background version (`app/icon.png`, `app/apple-icon.png`).
 - No dark theme; the identity is red/white/black by design.
 - Muted text is `#6B6B6B`, not `#777777` (style guide 13).
 - Red text only at large sizes. Small red labels use black text on a red block.

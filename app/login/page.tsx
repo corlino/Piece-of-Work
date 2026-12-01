@@ -2,6 +2,8 @@ import type { Metadata } from "next"
 
 import { Suspense } from "react"
 
+import { LogoMark } from "@/components/shell/logo-mark"
+
 import { LoginForm } from "./login-form"
 
 export const metadata: Metadata = { title: "Sign in" }
@@ -21,6 +23,7 @@ export default function LoginPage() {
           <br />
           Work
         </div>
+        <LogoMark variant="white" className="absolute right-8 bottom-8 h-40 xl:h-52" />
         <p className="font-display absolute bottom-8 left-8 text-2xl leading-none uppercase">
           Get your work
           <br />
@@ -30,9 +33,12 @@ export default function LoginPage() {
 
       <main className="flex items-center justify-center bg-pow-off-white px-4 py-12">
         <div className="w-full max-w-sm border-3 border-pow-black bg-pow-white p-8 shadow-brutal-lg">
-          <p className="font-display text-3xl leading-[0.9] uppercase md:hidden">
-            Piece of <span className="text-pow-red">Work</span>
-          </p>
+          <div className="flex items-center gap-3">
+            <LogoMark priority className="h-14" />
+            <p className="font-display text-3xl leading-[0.9] uppercase md:hidden">
+              Piece of <span className="text-pow-red">Work</span>
+            </p>
+          </div>
           <h1 className="mt-6 text-2xl font-extrabold md:mt-0">Sign in</h1>
           <Suspense fallback={<div className="mt-6 h-40" aria-hidden />}>
             <LoginForm />
