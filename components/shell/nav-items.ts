@@ -15,7 +15,7 @@ export const features: NavItem[] = [
   { href: "/jobs", label: "Job Watch", description: "Job board", icon: SquareKanbanIcon },
   { href: "/library", label: "Panopticon", description: "Master library", icon: EyeIcon },
   { href: "/resumes", label: "Resume Soup", description: "Resumes and AI", icon: SoupIcon },
-  { href: "/letters", label: "Better Letter", description: "Cover letters", icon: MailIcon, comingSoon: true },
+  { href: "/letters", label: "Better Letter", description: "Cover letters", icon: MailIcon },
 ]
 
 export const settingsItem: NavItem = {

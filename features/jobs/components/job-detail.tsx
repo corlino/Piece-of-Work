@@ -55,7 +55,7 @@ import { EMPLOYMENT_LABEL, STAGES, STATUS_BADGE, STATUS_LABEL, isJobStatus } fro
 import type { Job, JobEvent } from "../lib/types"
 
 import { JobFormDialog } from "./job-form-dialog"
-import { LinkedResumes } from "./linked-resumes"
+import { LinkedLetters, LinkedResumes } from "./linked-resumes"
 
 type JobDetailProps = {
   jobId: string
@@ -120,6 +120,10 @@ export function JobDetail({ jobId, onDeleted, titleAs = "h2" }: JobDetailProps) 
 
       <Section icon={FileTextIcon} title="Linked resume">
         <LinkedResumes jobId={job.id} />
+      </Section>
+
+      <Section icon={MailIcon} title="Cover letter">
+        <LinkedLetters jobId={job.id} />
       </Section>
 
       <Section icon={FileTextIcon} title="Job description">

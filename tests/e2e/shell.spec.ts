@@ -7,6 +7,7 @@ const routes = [
   { path: "/jobs", heading: "The board" },
   { path: "/library", heading: "Master Library" },
   { path: "/resumes", heading: "Resumes" },
+  { path: "/letters", heading: "Cover letters" },
   { path: "/settings", heading: "Settings" },
 ]
 

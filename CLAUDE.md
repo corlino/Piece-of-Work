@@ -4,7 +4,7 @@
 
 Personal job-search platform with four features: **Job Watch** (Kanban job
 board), **Panopticon** (the master library), **Resume Soup** (resume builder +
-AI assist) and **Better Letter** (cover letters + AI assist, Phase 2). Single
+AI assist) and **Better Letter** (cover letters + AI assist). Single
 user, $0 running cost. The PRD predates the names: its "Master Library" is
 Panopticon, which the PRD files under Resume Soup.
 
@@ -157,6 +157,17 @@ fixture suite). Each ends deployable.
   Production scope uses it, Preview and local use dev. Migrations go to dev,
   then `npm run db:push:prod`. `scripts/import-export.mjs` loads an export
   into an empty project. Details: `docs/production.md`.
+- Better Letter (`features/letters`) follows the resume pattern: `cover_letters`
+  holds a validated draft (`lib/snapshot.ts`, template `letter-v1`) and
+  `cover_letter_versions` immutable copies. The header has the resume's shape
+  and is edited with the same fields (`HeaderFields`). The body is paragraph
+  blocks with a role (opening, body, closing) that reorder with up/down
+  buttons; blank paragraphs don't print. Paragraphs carry `sources` (library
+  ids) for the AI draft. PDF at `app/api/letters/[id]/pdf`, same font and
+  tokens as resumes; "Copy text" copies the whole letter or the greeting to
+  the signature (for a form's text box).
+- Shared editor pieces live in `components/editor/` (A4 preview frame, save
+  indicator, Save version dialog, versions sheet) and `lib/hooks/use-autosave.ts`.
 - Malformed ids in URLs are "not found" without a query (`lib/ids.ts`).
   `app/not-found.tsx` and `app/(app)/error.tsx` cover unknown pages and
   unexpected errors.

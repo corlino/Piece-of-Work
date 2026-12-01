@@ -2,23 +2,27 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
 
-import { saveResumeDraft } from "../api/actions"
-import type { ResumeSnapshot } from "../lib/snapshot"
-
 export type SaveStatus = "saved" | "pending" | "saving" | "error"
 
 const DELAY = 1_000
 
+type SaveResult = { ok: true } | { ok: false; error: string }
+
 /**
- * Debounced autosave (TAD 7.4): saves about a second after the last change.
- * Only one save runs at a time; changes made while it runs are saved next.
- * `flush` saves at once (before "Save version" or leaving the page).
+ * Debounced autosave (TAD 7.4) for a resume or letter draft: saves about a
+ * second after the last change. Only one save runs at a time; changes made
+ * while it runs are saved next. `flush` saves at once (before "Save version"
+ * or leaving the page). `persist` writes one draft (a Server Action).
  */
-export function useAutosave(resumeId: string, draft: ResumeSnapshot, dirty: boolean) {
+export function useAutosave<T>(id: string, draft: T, dirty: boolean, persist: (id: string, draft: T) => Promise<SaveResult>) {
   const [status, setStatus] = useState<SaveStatus>("saved")
   const [error, setError] = useState<string | null>(null)
   const latest = useRef(draft)
-  const savedRef = useRef<ResumeSnapshot | null>(dirty ? null : draft)
+  const savedRef = useRef<T | null>(dirty ? null : draft)
+  const persistRef = useRef(persist)
+  useLayoutEffect(() => {
+    persistRef.current = persist
+  }, [persist])
   const running = useRef<Promise<boolean> | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
@@ -38,7 +42,7 @@ export function useAutosave(resumeId: string, draft: ResumeSnapshot, dirty: bool
       return true
     }
     setStatus("saving")
-    const run = saveResumeDraft(resumeId, target).then(
+    const run = persistRef.current(id, target).then(
       (result) => {
         if (result.ok) {
           savedRef.current = target
@@ -62,7 +66,7 @@ export function useAutosave(resumeId: string, draft: ResumeSnapshot, dirty: bool
     } finally {
       running.current = null
     }
-  }, [resumeId])
+  }, [id])
 
   useEffect(() => {
     if (draft === savedRef.current) return
