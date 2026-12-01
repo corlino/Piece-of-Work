@@ -1,4 +1,8 @@
+import { tokens } from "@/features/ai/lib/match"
+import type { Extraction } from "@/features/ai/lib/schemas"
+
 import { LENGTH, type LetterDraftOutput, type Length, type ParagraphOutput, type PickedContext } from "./ai"
+import { LETTER_RUBRIC, type LetterContext, type LetterCritiqueOutput } from "./critique"
 
 /**
  * Deterministic stand-ins for the model when AI_PROVIDER=fake (TAD 11). They
@@ -48,4 +52,31 @@ export function fakeParagraph(context: PickedContext, current: string, request: 
   const pick = items[items.length - 1]
   const base = pick ? `${sentence(pick[1])}.` : sentence(current) || "I'd welcome the chance to talk."
   return { text: request ? `${base} (Rewritten: ${sentence(request)}.)` : `Rewritten: ${base}`, cites: pick ? [pick[0], "I999"] : [] }
+}
+
+const overlap = (a: string, b: string) => {
+  const words = new Set(tokens(a).filter((w) => w.length > 3))
+  return tokens(b).some((w) => words.has(w))
+}
+
+export function fakeLetterCritique(extraction: Extraction, letter: LetterContext): LetterCritiqueOutput {
+  const paragraphs = [...letter.paragraphs]
+  return {
+    assessment: "The letter makes a clear case for this role. Some essential requirements aren't mentioned yet.",
+    ratings: Object.values(LETTER_RUBRIC)
+      .flat()
+      .map((c, i) => ({ criterion: c.key, rating: i % 3 === 0 ? 2 : 3, evidence: paragraphs[0]?.[1].text.slice(0, 80) ?? "Nothing yet" })),
+    requirements: extraction.essential.map((r) => ({
+      id: r.id,
+      paragraphs: paragraphs.filter(([, p]) => overlap(r.text, p.text)).map(([id]) => id),
+    })),
+    strengths: ["Specific examples drawn from your experience."],
+    recommendations: [
+      {
+        text: "Open B1 with the result that best shows the job's top requirement.",
+        paragraphs: [...paragraphs.slice(0, 1).map(([id]) => id), "B99"],
+        requirements: extraction.essential.slice(0, 1).map((r) => r.id),
+      },
+    ],
+  }
 }

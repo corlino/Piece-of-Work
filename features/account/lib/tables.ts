@@ -25,6 +25,7 @@ export const EXPORT_TABLES = [
   "ai_analyses",
   "cover_letters",
   "cover_letter_versions",
+  "cover_letter_critiques",
   "ai_critiques",
   "keyword_synonyms",
   "ai_usage",
@@ -52,6 +53,7 @@ export const ORDER_BY: Record<TableName, string[]> = {
  */
 export const DELETE_ORDER = [
   "ai_critiques",
+  "cover_letter_critiques",
   "resume_versions",
   "resumes",
   "cover_letter_versions",

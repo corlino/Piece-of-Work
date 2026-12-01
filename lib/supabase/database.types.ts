@@ -151,6 +151,54 @@ export type Database = {
         }
         Relationships: []
       }
+      cover_letter_critiques: {
+        Row: {
+          analysis_id: string | null
+          created_at: string
+          id: string
+          letter_version_id: string
+          model: string
+          provider: Database["public"]["Enums"]["ai_provider"]
+          result: Json
+          user_id: string
+        }
+        Insert: {
+          analysis_id?: string | null
+          created_at?: string
+          id?: string
+          letter_version_id: string
+          model: string
+          provider: Database["public"]["Enums"]["ai_provider"]
+          result: Json
+          user_id?: string
+        }
+        Update: {
+          analysis_id?: string | null
+          created_at?: string
+          id?: string
+          letter_version_id?: string
+          model?: string
+          provider?: Database["public"]["Enums"]["ai_provider"]
+          result?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cover_letter_critiques_analysis_id_user_id_fkey"
+            columns: ["analysis_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "ai_analyses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "cover_letter_critiques_letter_version_id_user_id_fkey"
+            columns: ["letter_version_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "cover_letter_versions"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       cover_letter_versions: {
         Row: {
           content: Json

@@ -26,6 +26,15 @@ test("the letter PDF route refuses signed-out requests", async ({ browser }) => 
   await context.close()
 })
 
+test("the letter critique route refuses signed-out requests", async ({ browser }) => {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+  const res = await context.request.post("/api/ai/letter-critique", {
+    data: { letterId: "00000000-0000-4000-8000-000000000000", versionNo: 1 },
+  })
+  expect(res.status()).toBe(401)
+  await context.close()
+})
+
 /**
  * Manifesto: write a cover letter for a job, save a version, export the
  * PDF, copy the text and delete it. Seeds its job through the API and
@@ -238,6 +247,19 @@ test.describe("Manifesto", () => {
     await page.getByRole("button", { name: "Rewrite the whole draft" }).click()
     await page.getByRole("alertdialog").getByRole("button", { name: "Replace paragraphs" }).click()
     await expect(page.getByText(/Draft written: 3 paragraphs/).first()).toBeVisible({ timeout: 30_000 })
+
+    // Critique: saves a version first, then scores it.
+    const critique = page.getByRole("region", { name: "Letter critique" })
+    await critique.getByRole("button", { name: "Save version and critique" }).click()
+    await expect(page.getByText("Critique of version 1 ready.")).toBeVisible({ timeout: 30_000 })
+    await expect(critique.getByText("Overall · version 1")).toBeVisible()
+    await expect(critique.getByRole("meter", { name: "Fit to the Job" })).toBeVisible()
+    await expect(critique.getByText(/words in the paragraphs\./)).toBeVisible()
+    await expect(critique.getByRole("button", { name: "Critique version 1" })).toBeVisible()
+    // Only the critique: at this scroll position the sticky view switch covers the highlight
+    // checkboxes above it, which axe reports as small targets (they pass when in view, above).
+    const critiqueAxe = await new AxeBuilder({ page }).include('section[aria-labelledby="ai-critique-heading"]').withTags(AXE_TAGS).analyze()
+    expect(critiqueAxe.violations).toEqual([])
 
     // It saves, and the PDF has the AI-written text.
     await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 10_000 })

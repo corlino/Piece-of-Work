@@ -1,5 +1,7 @@
 "use client"
 
+import type { ReactNode } from "react"
+
 import { CATEGORY_LABEL, OVERALL_METHOD } from "../lib/score"
 import type { CritiqueResult } from "../lib/schemas"
 
@@ -18,8 +20,41 @@ function Bar({ value, label }: { value: number; label: string }) {
   )
 }
 
+/** What a resume or letter critique has in common, for ScoreReport. */
+export type ScoreReportData = {
+  versionNo: number
+  assessment: string
+  overall: number
+  scores: {
+    category: string
+    score: number | null
+    criteria: { key: string; label: string; rating: number; evidence: string }[]
+    method: string
+  }[]
+  requirements: { id: string; text: string; shown: boolean }[]
+  strengths: string[]
+  recommendations: { text: string; evidence: string[] }[]
+}
+
 /** Critique and scores (PRD 7, style guide 9.4). Advisory, with the method shown (AI-10). */
 export function CritiqueView({ result }: { result: CritiqueResult }) {
+  return <ScoreReport result={result} labels={CATEGORY_LABEL} overallMethod={OVERALL_METHOD} subject="resume" />
+}
+
+/** The shared critique layout; `subject` words the copy, `children` adds checks after the assessment. */
+export function ScoreReport({
+  result,
+  labels,
+  overallMethod,
+  subject,
+  children,
+}: {
+  result: ScoreReportData
+  labels: Record<string, string>
+  overallMethod: string
+  subject: "resume" | "letter"
+  children?: ReactNode
+}) {
   const missing = result.requirements.filter((r) => !r.shown)
   return (
     <div className="flex flex-col gap-5">
@@ -32,12 +67,14 @@ export function CritiqueView({ result }: { result: CritiqueResult }) {
         <div className="flex flex-col gap-1">
           <p className="text-sm font-extrabold tracking-wide uppercase">Overall · version {result.versionNo}</p>
           <p className="text-xs font-semibold text-pow-dark-grey">
-            Advisory feedback on how well this resume shows your fit. It doesn&apos;t predict interviews or hiring decisions.
+            Advisory feedback on how well this {subject} shows your fit. It doesn&apos;t predict interviews or hiring decisions.
           </p>
         </div>
       </div>
 
       <p className="text-sm font-medium">{result.assessment}</p>
+
+      {children}
 
       <section className="flex flex-col gap-3">
         <h4 className="text-sm font-extrabold tracking-wide uppercase">Scores by category</h4>
@@ -45,13 +82,13 @@ export function CritiqueView({ result }: { result: CritiqueResult }) {
           {result.scores.map((s) => (
             <li key={s.category} className="flex flex-col gap-1.5">
               <div className="flex items-baseline justify-between gap-3 text-sm font-bold">
-                <span>{CATEGORY_LABEL[s.category]}</span>
+                <span>{labels[s.category]}</span>
                 <span>{s.score === null ? "Not scored" : `${s.score} / 100`}</span>
               </div>
-              {s.score !== null && <Bar value={s.score} label={CATEGORY_LABEL[s.category]} />}
+              {s.score !== null && <Bar value={s.score} label={labels[s.category]} />}
               <details className="group text-sm">
                 <summary className="cursor-pointer text-xs font-bold underline decoration-2 underline-offset-4 hover:decoration-pow-red">
-                  How this is scored<span className="sr-only">: {CATEGORY_LABEL[s.category]}</span>
+                  How this is scored<span className="sr-only">: {labels[s.category]}</span>
                 </summary>
                 <div className="mt-2 flex flex-col gap-2 border-l-3 border-pow-black pl-3">
                   <p className="text-xs font-semibold text-pow-dark-grey">{s.method}</p>
@@ -72,7 +109,7 @@ export function CritiqueView({ result }: { result: CritiqueResult }) {
             </li>
           ))}
         </ul>
-        <p className="text-xs font-semibold text-pow-dark-grey">{OVERALL_METHOD}</p>
+        <p className="text-xs font-semibold text-pow-dark-grey">{overallMethod}</p>
       </section>
 
       {result.strengths.length > 0 && (
@@ -87,9 +124,9 @@ export function CritiqueView({ result }: { result: CritiqueResult }) {
       )}
 
       <section className="flex flex-col gap-2">
-        <h4 className="text-sm font-extrabold tracking-wide uppercase">Essential requirements not shown in your resume</h4>
+        <h4 className="text-sm font-extrabold tracking-wide uppercase">Essential requirements not shown in your {subject}</h4>
         {missing.length === 0 ? (
-          <p className="text-sm font-semibold text-pow-dark-grey">Every essential requirement is shown by at least one line.</p>
+          <p className="text-sm font-semibold text-pow-dark-grey">{subject === "resume" ? "Every essential requirement is shown by at least one line." : "Every essential requirement is mentioned in at least one paragraph."}</p>
         ) : (
           <ul className="flex flex-col gap-1.5 text-sm">
             {missing.map((r) => (
@@ -104,8 +141,9 @@ export function CritiqueView({ result }: { result: CritiqueResult }) {
         )}
         {missing.length > 0 && (
           <p className="text-xs font-semibold text-pow-dark-grey">
-            &ldquo;Not shown&rdquo; means this resume doesn&apos;t mention it, not that you lack it. Add it if your
-            experience covers it.
+            {subject === "resume"
+              ? "“Not shown” means this resume doesn't mention it, not that you lack it. Add it if your experience covers it."
+              : "A letter needn't cover every requirement. “Not shown” means this letter doesn't mention it, not that you lack it."}
           </p>
         )}
       </section>

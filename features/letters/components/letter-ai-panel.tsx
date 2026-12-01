@@ -35,6 +35,7 @@ import { useAnalyzeLetter, useDraftLetter } from "../api/ai"
 import type { Letter } from "../api/letters"
 import { countPicks, EMPTY_PICKS, LENGTH, LENGTHS, suggestPicks, TONE, TONES, type Length, type Picks, type Tone } from "../lib/ai"
 import type { LetterParagraph, LetterSnapshot } from "../lib/snapshot"
+import { LetterCritiquePanel, type SaveForCritique } from "./letter-critique-panel"
 
 const checkbox = "mt-0.5 size-5 shrink-0 accent-pow-red"
 
@@ -62,19 +63,21 @@ export function useLetterPicks(letter: Letter, choices: AIChoices) {
   return { picks: choices.picks ?? suggested ?? EMPTY_PICKS, suggested, result, analysis, entries, skills }
 }
 
-/** Manifesto's AI draft (PRD 8): job analysis, highlights to draw on, tone and length. */
+/** Manifesto's AI panel (PRD 8): job analysis, highlights to draw on, tone and length, and the critique. */
 export function LetterAIPanel({
   letter,
   draft,
   choices,
   setChoices,
   onDraft,
+  saveVersion,
 }: {
   letter: Letter
   draft: LetterSnapshot
   choices: AIChoices
   setChoices: (fn: (c: AIChoices) => AIChoices) => void
   onDraft: (paragraphs: LetterParagraph[]) => void
+  saveVersion: SaveForCritique
 }) {
   const status = useAIStatus()
   const usage = useAIUsage()
@@ -190,6 +193,8 @@ export function LetterAIPanel({
         )}
         {usage.data && <UsageMeter quota={usage.data} />}
       </Panel>
+
+      <LetterCritiquePanel letter={letter} analysed={Boolean(result)} unavailable={unavailable} saveVersion={saveVersion} />
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
