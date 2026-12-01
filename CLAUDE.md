@@ -132,6 +132,10 @@ fixture suite). Each ends deployable.
   encrypts it with `BACKUP_PASSPHRASE` (openssl AES-256, PBKDF2) before
   uploading, because public repositories' artifacts are downloadable. Setup
   and restore: `docs/backups.md`.
+- Production has its own Supabase project (`fwueqgticyfpfbipocgu`); Vercel's
+  Production scope uses it, Preview and local use dev. Migrations go to dev,
+  then `npm run db:push:prod`. `scripts/import-export.mjs` loads an export
+  into an empty project. Details: `docs/production.md`.
 - Malformed ids in URLs are "not found" without a query (`lib/ids.ts`).
   `app/not-found.tsx` and `app/(app)/error.tsx` cover unknown pages and
   unexpected errors.
@@ -157,6 +161,7 @@ npm test            # Vitest unit/component tests
 npm run test:e2e    # Playwright + axe (builds and starts the app on :3100)
 npm run test:ai-live # AI fixture suite against the real providers (uses free quota)
 npm run db:push     # apply supabase/migrations to the linked dev project (asks for the DB password)
+npm run db:push:prod # apply supabase/migrations to production (asks for its DB password)
 npm run db:types    # regenerate lib/supabase/database.types.ts from the dev project
 ```
 
