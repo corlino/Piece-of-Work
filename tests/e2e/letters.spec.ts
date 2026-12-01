@@ -34,7 +34,7 @@ test("the letter PDF route refuses signed-out requests", async ({ browser }) => 
 test.describe("Better Letter", () => {
   test.skip(!process.env.E2E_PASSWORD, "E2E_PASSWORD not set")
 
-  const names = { jobTitles: [] as string[], letterTitles: [] as string[] }
+  const names = { jobTitles: [] as string[], letterTitles: [] as string[], entryTitles: [] as string[], skillNames: [] as string[] }
   test.afterEach(async () => {
     await deleteTestData(names)
   })
@@ -137,5 +137,114 @@ test.describe("Better Letter", () => {
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete letter" }).click()
     await expect(page.getByText(`Deleted ${letterTitle}.`)).toBeVisible()
     await expect(page.getByRole("link", { name: letterTitle })).toHaveCount(0)
+  })
+
+  /**
+   * The AI draft with recorded answers (AI_PROVIDER=fake): analyze the job,
+   * pick highlights, write the draft, rewrite one paragraph and undo it.
+   */
+  test("draft a letter with AI from picked highlights", async ({ page, isMobile }, info) => {
+    test.setTimeout(120_000)
+    const id = `${Date.now()}-${info.project.name}`
+    const jobTitle = `E2E AI Letter Job ${id}`
+    const letterTitle = `${jobTitle} – Playwright Inc cover letter`
+    const role = `E2E Letter Role ${id}`
+    const skill = `E2E Letter Skill ${id}`
+    const point = `Cut checkout drop-off by 18% through usability testing ${id}`
+    const other = `Ran user research with 40 customers ${id}`
+    names.jobTitles.push(jobTitle)
+    names.letterTitles.push(letterTitle)
+    names.entryTitles.push(role)
+    names.skillNames.push(skill)
+
+    const description = [
+      `Senior Product Designer ${id}`,
+      "",
+      "Requirements:",
+      "- User research experience with real customers",
+      "- Usability testing and prototyping",
+      "Nice to have:",
+      "- Figma and design systems",
+      "You will:",
+      "- Lead accessibility improvements across checkout",
+    ].join("\n")
+
+    const jobId = await withOwner(async (s) => {
+      const job = await s.from("jobs").insert({ title: jobTitle, company: "Playwright Inc", description }).select("id").single()
+      const entry = await s
+        .from("library_entries")
+        .insert({ category: "experience", title: role, organization: "Acme", start_date: "2026-11-01", is_current: true, details: {} })
+        .select("id")
+        .single()
+      if (job.error || entry.error) throw job.error ?? entry.error
+      const items = await s.from("library_items").insert([
+        { entry_id: entry.data.id, kind: "achievement", text: point, sort_order: 1 },
+        { entry_id: entry.data.id, kind: "responsibility", text: other, sort_order: 1 },
+      ])
+      const sk = await s.from("skills").insert({ name: skill })
+      if (items.error || sk.error) throw items.error ?? sk.error
+      return job.data.id
+    })
+    if (!jobId) throw new Error("Couldn't seed test data")
+
+    await page.goto(`/letters/new?jobId=${jobId}`)
+    await page.getByRole("button", { name: "Create letter" }).click()
+    await expect(page.getByRole("heading", { level: 1, name: letterTitle })).toBeVisible()
+    // Rewriting needs an analysis first.
+    await expect(page.getByRole("button", { name: "Rewrite paragraph 1 with AI" })).toHaveCount(0)
+
+    await page.getByRole("button", { name: "AI draft", exact: true }).click()
+    await page.getByRole("button", { name: "Analyze job description" }).click()
+    await expect(page.getByText(`Senior Product Designer ${id}`, { exact: true })).toBeVisible({ timeout: 30_000 })
+
+    // The seeded points match the job's keywords, so they start ticked.
+    const highlights = page.getByRole("region", { name: "Highlights" })
+    await expect(highlights.getByLabel(point)).toBeChecked()
+    await expectAccessible(page)
+
+    // Write from exactly the seeded content.
+    await highlights.getByRole("button", { name: "Clear all" }).click()
+    await expect(highlights.getByLabel(point)).not.toBeChecked()
+    await highlights.getByLabel(point).check()
+    await highlights.getByLabel(other).check()
+    await highlights.getByLabel(skill).check()
+    await expect(highlights.getByText("2 points · 1 skill")).toBeVisible()
+    await page.getByLabel("Length").selectOption("short")
+    await page.getByRole("button", { name: "Write draft" }).click()
+    await expect(page.getByText(/Draft written: 3 paragraphs/)).toBeVisible({ timeout: 30_000 })
+
+    await page.getByRole("button", { name: "Edit", exact: true }).click()
+    await expect(page.getByLabel(/^Paragraph \d text$/)).toHaveCount(3)
+    await expect(page.getByLabel("Paragraph 1 text")).toHaveValue(new RegExp(`Senior Product Designer ${id} role at Playwright Inc`))
+    const written = (await page.getByLabel(/^Paragraph \d text$/).evaluateAll((els) => els.map((e) => (e as HTMLTextAreaElement).value))).join("\n")
+    expect(written).toContain(point)
+    expect(written).toContain(other)
+    await expect(page.getByLabel("Paragraph 3 text")).toHaveValue(new RegExp(skill))
+
+    // Rewrite one paragraph, then undo it.
+    const before = await page.getByLabel("Paragraph 2 text").inputValue()
+    await page.getByRole("button", { name: "Rewrite paragraph 2 with AI" }).click()
+    await page.getByLabel("What to change").fill("make it shorter")
+    // Check contrast once the dialog has finished fading in.
+    await page.getByRole("dialog").evaluate((el) => Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished)))
+    await expectAccessible(page)
+    await page.getByRole("dialog").getByRole("button", { name: "Rewrite" }).click()
+    await expect(page.getByLabel("Paragraph 2 text")).toHaveValue(/\(Rewritten: make it shorter\.\)$/)
+    await page.getByRole("button", { name: "Undo" }).click()
+    await expect(page.getByLabel("Paragraph 2 text")).toHaveValue(before)
+
+    // A second draft asks before replacing the paragraphs.
+    await page.getByRole("button", { name: "AI draft", exact: true }).click()
+    await page.getByRole("button", { name: "Rewrite the whole draft" }).click()
+    await page.getByRole("alertdialog").getByRole("button", { name: "Replace paragraphs" }).click()
+    await expect(page.getByText(/Draft written: 3 paragraphs/).first()).toBeVisible({ timeout: 30_000 })
+
+    // It saves, and the PDF has the AI-written text.
+    await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 10_000 })
+    const letterId = page.url().split("/").pop()!
+    const text = (await pdfText(page, `/api/letters/${letterId}/pdf`)).replace(/\s+/g, " ")
+    expect(text).toContain("role at Playwright Inc")
+    if (isMobile) await page.getByRole("button", { name: "Preview", exact: true }).click()
+    await expect(page.getByRole("article", { name: "Letter preview" })).toContainText("role at Playwright Inc")
   })
 })

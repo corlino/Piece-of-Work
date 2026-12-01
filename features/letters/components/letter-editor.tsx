@@ -14,6 +14,7 @@ import {
   ExternalLinkIcon,
   FileDownIcon,
   PlusIcon,
+  SparklesIcon,
   Trash2Icon,
   UserRoundIcon,
 } from "lucide-react"
@@ -21,12 +22,15 @@ import { toast } from "sonner"
 
 import { SaveIndicator, SaveVersion, ViewButton } from "@/components/editor/editor-controls"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
+import { AIRequestError } from "@/features/ai/api/ai"
+import { announceSwitch } from "@/features/ai/components/ai-panel"
 import { useJobs } from "@/features/jobs/api/jobs"
 import { useProfile } from "@/features/resumes/api/resumes"
 import { HeaderFields } from "@/features/resumes/components/header-editor"
@@ -35,6 +39,7 @@ import { MAX_LINE, MAX_TEXT } from "@/features/resumes/lib/snapshot"
 import { useAutosave } from "@/lib/hooks/use-autosave"
 
 import { saveLetterDraft, saveLetterVersion } from "../api/actions"
+import { useRewriteParagraph } from "../api/ai"
 import { letterKeys, useLetter, useUpdateLetter, type Letter } from "../api/letters"
 import { letterText, paragraph, wordCount } from "../lib/build"
 import {
@@ -47,6 +52,7 @@ import {
   type ParagraphRole,
 } from "../lib/snapshot"
 
+import { DEFAULT_CHOICES, LetterAIPanel, useLetterPicks, type AIChoices } from "./letter-ai-panel"
 import { LetterPreview } from "./letter-preview"
 import { LetterVersionsPanel } from "./letter-versions-panel"
 
@@ -93,9 +99,12 @@ type Update = (fn: (d: LetterSnapshot) => LetterSnapshot) => void
 function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }) {
   const queryClient = useQueryClient()
   const [draft, setDraft] = useState(initial)
-  const [view, setView] = useState<"edit" | "preview">("edit")
+  const [view, setView] = useState<"edit" | "ai" | "preview">("edit")
   const [announcement, setAnnouncement] = useState("")
   const { status, error, flush } = useAutosave(letter.id, draft, false, saveLetterDraft)
+  const [choices, setChoices] = useState<AIChoices>(DEFAULT_CHOICES)
+  const { picks } = useLetterPicks(letter, choices)
+  const rewriteParagraph = useRewriteParagraph(letter.id)
 
   // Keep the cached copy in step, so coming back to this page shows the latest draft.
   useEffect(() => {
@@ -145,6 +154,33 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
       toast.success(includeHeader ? "Copied the letter." : "Copied the letter without the header.")
     } catch {
       toast.error("Your browser didn't allow copying. Select the text in the preview instead.")
+    }
+  }
+
+  /** Rewrite one paragraph with AI. Returns an error message, or null when done. */
+  async function rewrite(paragraphId: string, request: string): Promise<string | null> {
+    try {
+      const res = await rewriteParagraph.mutateAsync({ draft, paragraphId, picks, tone: choices.tone, request })
+      announceSwitch(res.notices)
+      const before = draft.paragraphs.find((p) => p.id === paragraphId)
+      const number = draft.paragraphs.findIndex((p) => p.id === paragraphId) + 1
+      setDraft((d) => ({
+        ...d,
+        paragraphs: d.paragraphs.map((p) => (p.id === paragraphId ? { ...p, text: res.text, sources: res.sources, edited: false } : p)),
+      }))
+      toast.success(`Rewrote paragraph ${number}.`, {
+        action: before
+          ? {
+              label: "Undo",
+              onClick: () =>
+                setDraft((d) => ({ ...d, paragraphs: d.paragraphs.map((p) => (p.id === paragraphId ? before : p)) })),
+            }
+          : undefined,
+      })
+      for (const w of res.warnings) toast.warning(w, { duration: 10_000 })
+      return null
+    } catch (e) {
+      return e instanceof AIRequestError ? e.message : "Couldn't rewrite the paragraph. Try again."
     }
   }
 
@@ -219,26 +255,54 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
         {announcement}
       </p>
 
-      {/* Phones: separate Edit and Preview views (style guide 11.1), kept in reach under the top bar. */}
+      {/* Phones: separate Edit, AI and Preview views (style guide 11.1), kept in reach under the top bar. */}
       <div
-        className="sticky top-14 z-30 grid grid-cols-2 border-2 border-pow-black bg-pow-white md:top-0 lg:hidden"
+        className="sticky top-14 z-30 grid grid-cols-3 border-2 border-pow-black bg-pow-white md:top-0 lg:hidden"
         role="group"
         aria-label="Show"
       >
-        {(["edit", "preview"] as const).map((v) => (
+        {(["edit", "ai", "preview"] as const).map((v) => (
           <ViewButton key={v} pressed={view === v} onClick={() => setView(v)}>
-            {v === "edit" ? "Edit" : "Preview"}
+            {VIEW_LABEL[v]}
           </ViewButton>
         ))}
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-2 2xl:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-        <div className={`flex min-w-0 flex-col gap-5 ${view === "edit" ? "" : "hidden lg:flex"}`}>
-          <LetterDetails letter={letter} />
-          <SenderCard draft={draft} update={setDraft} announce={setAnnouncement} />
-          <RecipientCard draft={draft} update={setDraft} />
-          <ParagraphsCard draft={draft} update={setDraft} announce={setAnnouncement} words={words} />
-          <ClosingCard draft={draft} update={setDraft} />
+        <div className={`flex min-w-0 flex-col gap-5 ${view === "preview" ? "hidden lg:flex" : ""}`}>
+          {/* Wide screens: the left column switches between editing and AI; the preview stays. */}
+          <div className="hidden grid-cols-2 border-2 border-pow-black lg:grid" role="group" aria-label="Left column shows">
+            {(["edit", "ai"] as const).map((v) => (
+              <ViewButton key={v} pressed={v === "ai" ? view === "ai" : view !== "ai"} onClick={() => setView(v)}>
+                {VIEW_LABEL[v]}
+              </ViewButton>
+            ))}
+          </div>
+          <div className={view === "ai" ? "flex flex-col gap-5" : "hidden"}>
+            <LetterAIPanel
+              letter={letter}
+              draft={draft}
+              choices={choices}
+              setChoices={setChoices}
+              onDraft={(paragraphs) => {
+                setDraft((d) => ({ ...d, paragraphs }))
+                setAnnouncement(`The AI wrote ${paragraphs.length} paragraphs.`)
+              }}
+            />
+          </div>
+          <div className={view === "ai" ? "hidden" : "flex min-w-0 flex-col gap-5"}>
+            <LetterDetails letter={letter} />
+            <SenderCard draft={draft} update={setDraft} announce={setAnnouncement} />
+            <RecipientCard draft={draft} update={setDraft} />
+            <ParagraphsCard
+              draft={draft}
+              update={setDraft}
+              announce={setAnnouncement}
+              words={words}
+              onRewrite={letter.analysis_id ? rewrite : undefined}
+            />
+            <ClosingCard draft={draft} update={setDraft} />
+          </div>
         </div>
 
         <div className={`min-w-0 lg:sticky lg:top-6 ${view === "preview" ? "" : "hidden lg:block"}`}>
@@ -259,6 +323,8 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
     </div>
   )
 }
+
+const VIEW_LABEL = { edit: "Edit", ai: "AI draft", preview: "Preview" } as const
 
 function Card({ id, eyebrow, title, action, children }: { id: string; eyebrow?: string; title: string; action?: ReactNode; children: ReactNode }) {
   return (
@@ -468,12 +534,16 @@ function ParagraphsCard({
   update,
   announce,
   words,
+  onRewrite,
 }: {
   draft: LetterSnapshot
   update: Update
   announce: (m: string) => void
   words: number
+  /** Set once the job is analyzed. */
+  onRewrite?: (paragraphId: string, request: string) => Promise<string | null>
 }) {
+  const [rewriting, setRewriting] = useState<{ id: string; number: number } | null>(null)
   const total = draft.paragraphs.length
   const setParagraphs = (fn: (ps: LetterParagraph[]) => LetterParagraph[]) => update((d) => ({ ...d, paragraphs: fn(d.paragraphs) }))
 
@@ -515,6 +585,17 @@ function ParagraphsCard({
                 </NativeSelect>
               </div>
               <div className="flex gap-1">
+                {onRewrite && (
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Rewrite paragraph ${i + 1} with AI`}
+                    title="Rewrite with AI"
+                    onClick={() => setRewriting({ id: p.id, number: i + 1 })}
+                  >
+                    <SparklesIcon aria-hidden />
+                  </Button>
+                )}
                 <Button
                   id={`paragraph-${p.id}-up`}
                   variant="ghost"
@@ -566,6 +647,21 @@ function ParagraphsCard({
           </li>
         ))}
       </ol>
+      {!onRewrite && total > 0 && (
+        <p className="text-xs font-semibold text-pow-muted">
+          To have AI write or rewrite paragraphs, analyze the job description in AI draft.
+        </p>
+      )}
+      {onRewrite && (
+        <RewriteDialog
+          target={rewriting}
+          onClose={() => setRewriting(null)}
+          onSubmit={async (request) => {
+            if (!rewriting) return null
+            return onRewrite(rewriting.id, request)
+          }}
+        />
+      )}
       {total < MAX_PARAGRAPHS && (
         <Button
           id="add-paragraph"
@@ -587,6 +683,84 @@ function ParagraphsCard({
         </Button>
       )}
     </Card>
+  )
+}
+
+function RewriteDialog({
+  target,
+  onClose,
+  onSubmit,
+}: {
+  target: { id: string; number: number } | null
+  onClose: () => void
+  onSubmit: (request: string) => Promise<string | null>
+}) {
+  const [request, setRequest] = useState("")
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  return (
+    <Dialog
+      open={target !== null}
+      onOpenChange={(open) => {
+        if (open || busy) return
+        onClose()
+        setRequest("")
+        setError(null)
+      }}
+    >
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl font-normal uppercase">Rewrite paragraph {target?.number}</DialogTitle>
+          <DialogDescription className="font-medium text-pow-dark-grey">
+            Rewrites it from your ticked highlights, keeping the rest of the letter in mind. You can undo it.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          id="rewrite-form"
+          className="flex flex-col gap-2"
+          onSubmit={async (e) => {
+            e.preventDefault()
+            setBusy(true)
+            setError(null)
+            const message = await onSubmit(request)
+            setBusy(false)
+            if (message) {
+              setError(message)
+              return
+            }
+            onClose()
+            setRequest("")
+          }}
+        >
+          <Label htmlFor="rewrite-request">
+            What to change <span className="text-xs font-semibold text-pow-muted">(optional)</span>
+          </Label>
+          <Input
+            id="rewrite-request"
+            value={request}
+            maxLength={300}
+            placeholder="e.g. Shorter, and lead with the checkout result"
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "rewrite-error" : undefined}
+            onChange={(e) => setRequest(e.target.value)}
+          />
+          {error && (
+            <p id="rewrite-error" role="alert" className="flex items-start gap-2 text-sm font-bold">
+              <span aria-hidden className="mt-1 inline-block size-2.5 shrink-0 bg-pow-red" />
+              {error}
+            </p>
+          )}
+        </form>
+        <DialogFooter>
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" form="rewrite-form" disabled={busy}>
+            <SparklesIcon aria-hidden /> {busy ? "Rewriting…" : "Rewrite"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }
 

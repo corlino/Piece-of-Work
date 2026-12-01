@@ -32,13 +32,13 @@ import { ProviderTag, QuotaBanner, UsageMeter } from "./usage-meter"
 
 type SaveVersion = (note: string) => Promise<{ ok: true; versionNo: number } | { ok: false; error: string }>
 
-function announceSwitch(notices: Notice[]) {
+export function announceSwitch(notices: Notice[]) {
   if (notices.some((n) => n.switched)) {
     toast("Gemini's free daily limit is used up. Groq is handling AI requests until midnight Pacific time.")
   }
 }
 
-function Panel({ title, id, children, aside }: { title: string; id: string; children: React.ReactNode; aside?: React.ReactNode }) {
+export function Panel({ title, id, children, aside }: { title: string; id: string; children: React.ReactNode; aside?: React.ReactNode }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-4 border-2 border-pow-black bg-pow-white p-4 shadow-brutal-sm md:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -52,7 +52,7 @@ function Panel({ title, id, children, aside }: { title: string; id: string; chil
   )
 }
 
-function Busy({ label }: { label: string }) {
+export function Busy({ label }: { label: string }) {
   return (
     <p role="status" className="flex items-center gap-2 text-sm font-bold">
       <span aria-hidden className="inline-block size-2.5 animate-pulse bg-pow-red" />

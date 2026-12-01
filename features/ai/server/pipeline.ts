@@ -5,12 +5,14 @@ import { createHash } from "node:crypto"
 import type { SupabaseClient } from "@supabase/supabase-js"
 
 import type { LibraryEntry, SkillWithLinks } from "@/features/library/lib/types"
-import { readSnapshot, type ResumeSnapshot } from "@/features/resumes/lib/snapshot"
+import { letterText } from "@/features/letters/lib/build"
+import { readLetter } from "@/features/letters/lib/snapshot"
+import { emptySnapshot, readSnapshot, type ResumeSnapshot } from "@/features/resumes/lib/snapshot"
 import type { Database, Json } from "@/lib/supabase/database.types"
 
 import { libraryContext, libraryFingerprint, resumeContext } from "../lib/context"
 import { fakeCritique, fakeExtraction, fakeRecommendations } from "../lib/fake"
-import { createMatcher, DEFAULT_SYNONYMS, libraryText, matchKeywords, resumeText } from "../lib/match"
+import { createMatcher, DEFAULT_SYNONYMS, libraryText, matchKeywords, resumeText, tokens } from "../lib/match"
 import {
   analysisResultSchema,
   critiqueOutput,
@@ -66,7 +68,7 @@ export async function loadSynonyms(supabase: Supabase): Promise<string[][]> {
   return DEFAULT_SYNONYMS
 }
 
-async function loadLibrary(supabase: Supabase) {
+export async function loadLibrary(supabase: Supabase) {
   const [entries, skills] = await Promise.all([
     supabase
       .from("library_entries")
@@ -79,7 +81,7 @@ async function loadLibrary(supabase: Supabase) {
   return { entries: entries.data as LibraryEntry[], skills: skills.data as SkillWithLinks[] }
 }
 
-async function claim(supabase: Supabase) {
+export async function claim(supabase: Supabase) {
   if (usingFakeAI()) return
   const { data, error } = await supabase.rpc("claim_ai_request", { max_per_hour: HOURLY_LIMIT })
   if (error) throw new PipelineError(500, "Couldn't start the AI request. Try again.")
@@ -97,30 +99,65 @@ export type AnalysisRow = {
   result: AnalysisResult
 }
 
-function readAnalysis(row: { id: string; job_id: string | null; provider: Provider; model: string; created_at: string; result: Json }): AnalysisRow | null {
+export function readAnalysis(row: { id: string; job_id: string | null; provider: Provider; model: string; created_at: string; result: Json }): AnalysisRow | null {
   const parsed = analysisResultSchema.safeParse(row.result)
   return parsed.success ? { ...row, result: parsed.data } : null
 }
 
+/** What an analysis is for: a resume, or a cover letter (Better Letter). */
+export type AnalyzeTarget = { kind: "resume"; id: string } | { kind: "letter"; id: string }
+
+type LoadedTarget = {
+  jobId: string | null
+  jobDescription: string | null
+  /** The resume, or an empty one for a letter ("(in resume)" marks nothing). */
+  snapshot: ResumeSnapshot
+  /** The words the document already uses, for keyword status. */
+  words: string[]
+}
+
+async function loadTarget(supabase: Supabase, target: AnalyzeTarget): Promise<LoadedTarget> {
+  if (target.kind === "resume") {
+    const { data: resume } = await supabase
+      .from("resumes")
+      .select("id, job_id, draft, jobs(description)")
+      .eq("id", target.id)
+      .maybeSingle()
+    if (!resume) throw new PipelineError(404, "This resume no longer exists.")
+    const snapshot = readSnapshot(resume.draft)
+    if (!snapshot) throw new PipelineError(422, "This resume can't be read.")
+    return { jobId: resume.job_id, jobDescription: resume.jobs?.description ?? null, snapshot, words: resumeText(snapshot) }
+  }
+  const { data: letter } = await supabase
+    .from("cover_letters")
+    .select("id, job_id, draft, jobs(description)")
+    .eq("id", target.id)
+    .maybeSingle()
+  if (!letter) throw new PipelineError(404, "This letter no longer exists.")
+  const draft = readLetter(letter.draft)
+  if (!draft) throw new PipelineError(422, "This letter can't be read.")
+  return { jobId: letter.job_id, jobDescription: letter.jobs?.description ?? null, snapshot: emptySnapshot(), words: tokens(letterText(draft)) }
+}
+
+async function rememberAnalysis(supabase: Supabase, target: AnalyzeTarget, analysisId: string) {
+  if (target.kind === "resume") await supabase.from("resumes").update({ analysis_id: analysisId }).eq("id", target.id)
+  else await supabase.from("cover_letters").update({ analysis_id: analysisId }).eq("id", target.id)
+}
+
 /**
- * Analyse a job description for a resume (TAD 3.1, 6.1): extract (cached by
- * text), match keywords in code, recommend from the library, verify.
- * Returns at once, with no AI call, when nothing changed since last time.
+ * Analyse a job description for a resume or letter (TAD 3.1, 6.1): extract
+ * (cached by text), match keywords in code, recommend from the library,
+ * verify. Returns at once, with no AI call, when nothing changed since last
+ * time, so a letter for a job whose resume was analysed costs nothing.
  */
 export async function analyze(
   supabase: Supabase,
-  { resumeId, pastedDescription, refresh }: { resumeId: string; pastedDescription?: string; refresh: boolean },
+  { target, pastedDescription, refresh }: { target: AnalyzeTarget; pastedDescription?: string; refresh: boolean },
 ): Promise<{ analysis: AnalysisRow; notices: Notice[]; warning?: string }> {
-  const { data: resume } = await supabase
-    .from("resumes")
-    .select("id, job_id, draft, jobs(description)")
-    .eq("id", resumeId)
-    .maybeSingle()
-  if (!resume) throw new PipelineError(404, "This resume no longer exists.")
-  const snapshot = readSnapshot(resume.draft)
-  if (!snapshot) throw new PipelineError(422, "This resume can't be read.")
+  const loaded = await loadTarget(supabase, target)
+  const snapshot = loaded.snapshot
 
-  const fromJob = resume.jobs?.description?.trim() ? resume.jobs.description : null
+  const fromJob = loaded.jobDescription?.trim() ? loaded.jobDescription : null
   const jobDescription = normalizeJobDescription(pastedDescription ?? fromJob ?? "")
   if (jobDescription.length < 80) {
     throw new PipelineError(400, "Paste the full job description first (at least a few sentences).", "no_description")
@@ -129,7 +166,7 @@ export async function analyze(
   const [{ entries, skills }, synonyms] = await Promise.all([loadLibrary(supabase), loadSynonyms(supabase)])
   const libraryHash = libraryFingerprint(entries, skills)
   const hash = inputHash(jobDescription)
-  const jobId = pastedDescription === undefined ? resume.job_id : null
+  const jobId = pastedDescription === undefined ? loaded.jobId : null
 
   const { data: cachedRow } = await supabase
     .from("ai_analyses")
@@ -141,7 +178,7 @@ export async function analyze(
   const cached = cachedRow ? readAnalysis(cachedRow) : null
 
   if (cached && cached.result.libraryHash === libraryHash && cached.result.recommendedBy && !refresh) {
-    await supabase.from("resumes").update({ analysis_id: cached.id }).eq("id", resumeId)
+    await rememberAnalysis(supabase, target, cached.id)
     return { analysis: cached, notices: [] }
   }
 
@@ -165,7 +202,7 @@ export async function analyze(
   }
 
   const library = libraryContext(entries, skills, snapshot)
-  const keywords = matchKeywords(extraction.keywords, { resume: resumeText(snapshot), library: libraryText(entries, skills) }, matcher)
+  const keywords = matchKeywords(extraction.keywords, { resume: loaded.words, library: libraryText(entries, skills) }, matcher)
   const requirementIds = new Set([...extraction.essential, ...extraction.preferred, ...extraction.responsibilities].map((r) => r.id))
 
   let result: AnalysisResult = {
@@ -223,7 +260,7 @@ export async function analyze(
         .select("id, job_id, provider, model, created_at, result")
         .single()
   if (row.error) throw new PipelineError(500, "Couldn't save the analysis. Try again.")
-  await supabase.from("resumes").update({ analysis_id: row.data.id }).eq("id", resumeId)
+  await rememberAnalysis(supabase, target, row.data.id)
   return { analysis: { ...row.data, result }, notices, warning }
 }
 
