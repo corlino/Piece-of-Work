@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { YourData } from "@/features/account/components/your-data"
 import { AIUsageSettings, SynonymSettings } from "@/features/ai/components/ai-settings"
+import { InboxSettingsForm } from "@/features/inbox/components/inbox-settings"
 import { ProfileForm } from "@/features/settings/components/profile-form"
 
 export const metadata: Metadata = { title: "Settings" }
@@ -60,6 +61,19 @@ export default function SettingsPage() {
           </CardContent>
         </Card>
       </div>
+      <Card id="job-inbox" className="max-w-5xl scroll-mt-24">
+        <CardHeader>
+          <CardTitle>
+            <h2>Job inbox</h2>
+          </CardTitle>
+          <CardDescription>
+            Which design jobs Job Watch collects each day, from where, and which companies to watch.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <InboxSettingsForm />
+        </CardContent>
+      </Card>
       <Card className="max-w-3xl">
         <CardHeader>
           <CardTitle>

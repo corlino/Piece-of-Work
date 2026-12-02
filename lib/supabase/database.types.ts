@@ -285,6 +285,185 @@ export type Database = {
           },
         ]
       }
+      inbox_companies: {
+        Row: {
+          board: Database["public"]["Enums"]["inbox_board"]
+          created_at: string
+          id: string
+          name: string
+          slug: string
+          user_id: string
+        }
+        Insert: {
+          board: Database["public"]["Enums"]["inbox_board"]
+          created_at?: string
+          id?: string
+          name: string
+          slug: string
+          user_id?: string
+        }
+        Update: {
+          board?: Database["public"]["Enums"]["inbox_board"]
+          created_at?: string
+          id?: string
+          name?: string
+          slug?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      inbox_items: {
+        Row: {
+          company: string
+          created_at: string
+          dedupe_key: string
+          description: string | null
+          external_id: string
+          fit: number | null
+          id: string
+          job_id: string | null
+          level: Database["public"]["Enums"]["inbox_level"] | null
+          location: string | null
+          posted_at: string | null
+          reason: string | null
+          remote: boolean
+          salary: string | null
+          scored_at: string | null
+          source: string
+          status: Database["public"]["Enums"]["inbox_status"]
+          title: string
+          updated_at: string
+          url: string
+          user_id: string
+          years: number | null
+        }
+        Insert: {
+          company: string
+          created_at?: string
+          dedupe_key: string
+          description?: string | null
+          external_id: string
+          fit?: number | null
+          id?: string
+          job_id?: string | null
+          level?: Database["public"]["Enums"]["inbox_level"] | null
+          location?: string | null
+          posted_at?: string | null
+          reason?: string | null
+          remote?: boolean
+          salary?: string | null
+          scored_at?: string | null
+          source: string
+          status?: Database["public"]["Enums"]["inbox_status"]
+          title: string
+          updated_at?: string
+          url: string
+          user_id?: string
+          years?: number | null
+        }
+        Update: {
+          company?: string
+          created_at?: string
+          dedupe_key?: string
+          description?: string | null
+          external_id?: string
+          fit?: number | null
+          id?: string
+          job_id?: string | null
+          level?: Database["public"]["Enums"]["inbox_level"] | null
+          location?: string | null
+          posted_at?: string | null
+          reason?: string | null
+          remote?: boolean
+          salary?: string | null
+          scored_at?: string | null
+          source?: string
+          status?: Database["public"]["Enums"]["inbox_status"]
+          title?: string
+          updated_at?: string
+          url?: string
+          user_id?: string
+          years?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inbox_items_job_id_user_id_fkey"
+            columns: ["job_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      inbox_settings: {
+        Row: {
+          adzuna_country: string | null
+          adzuna_where: string | null
+          created_at: string
+          enabled: boolean
+          exclude_words: string[]
+          last_errors: string[]
+          levels: Database["public"]["Enums"]["inbox_level"][]
+          locations: string[]
+          max_age_days: number
+          min_fit: number
+          muted_companies: string[]
+          refreshed_at: string | null
+          remote_ok: boolean
+          remotive_fetched_at: string | null
+          title_keywords: string[]
+          updated_at: string
+          use_adzuna: boolean
+          use_boards: boolean
+          use_remotive: boolean
+          user_id: string
+        }
+        Insert: {
+          adzuna_country?: string | null
+          adzuna_where?: string | null
+          created_at?: string
+          enabled?: boolean
+          exclude_words?: string[]
+          last_errors?: string[]
+          levels?: Database["public"]["Enums"]["inbox_level"][]
+          locations?: string[]
+          max_age_days?: number
+          min_fit?: number
+          muted_companies?: string[]
+          refreshed_at?: string | null
+          remote_ok?: boolean
+          remotive_fetched_at?: string | null
+          title_keywords?: string[]
+          updated_at?: string
+          use_adzuna?: boolean
+          use_boards?: boolean
+          use_remotive?: boolean
+          user_id?: string
+        }
+        Update: {
+          adzuna_country?: string | null
+          adzuna_where?: string | null
+          created_at?: string
+          enabled?: boolean
+          exclude_words?: string[]
+          last_errors?: string[]
+          levels?: Database["public"]["Enums"]["inbox_level"][]
+          locations?: string[]
+          max_age_days?: number
+          min_fit?: number
+          muted_companies?: string[]
+          refreshed_at?: string | null
+          remote_ok?: boolean
+          remotive_fetched_at?: string | null
+          title_keywords?: string[]
+          updated_at?: string
+          use_adzuna?: boolean
+          use_boards?: boolean
+          use_remotive?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       job_contacts: {
         Row: {
           created_at: string
@@ -838,6 +1017,9 @@ export type Database = {
         | "internship"
         | "freelance"
         | "other"
+      inbox_board: "greenhouse" | "lever" | "ashby"
+      inbox_level: "intern" | "associate" | "mid" | "senior" | "unknown"
+      inbox_status: "new" | "dismissed" | "added"
       job_event_type: "created" | "status_changed"
       job_note_kind: "note" | "interview"
       job_status:
@@ -999,6 +1181,9 @@ export const Constants = {
         "freelance",
         "other",
       ],
+      inbox_board: ["greenhouse", "lever", "ashby"],
+      inbox_level: ["intern", "associate", "mid", "senior", "unknown"],
+      inbox_status: ["new", "dismissed", "added"],
       job_event_type: ["created", "status_changed"],
       job_note_kind: ["note", "interview"],
       job_status: ["interested", "applied", "interview", "rejected", "offered"],

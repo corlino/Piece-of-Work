@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/shell/page-header"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { Skeleton } from "@/components/ui/skeleton"
+import { JobInbox } from "@/features/inbox/components/job-inbox"
 
 import { planMove, useJobs, useMoveJob, type MoveTarget } from "../api/jobs"
 import { filtersToParams, groupJobs, parseFilters, type JobFilters } from "../lib/filters"
@@ -88,9 +89,12 @@ export function JobsBoard() {
         title="Job Watch"
         description="Every opportunity, from first look to offer."
         actions={
-          <Button size="lg" onClick={() => openForm(isMobile ? mobileStage : "interested")}>
-            <PlusIcon aria-hidden /> Add job
-          </Button>
+          <>
+            <JobInbox />
+            <Button size="lg" onClick={() => openForm(isMobile ? mobileStage : "interested")}>
+              <PlusIcon aria-hidden /> Add job
+            </Button>
+          </>
         }
       />
 
