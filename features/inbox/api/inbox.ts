@@ -9,6 +9,7 @@ import type { Job } from "@/features/jobs/lib/types"
 import { createClient } from "@/lib/supabase/client"
 import { unwrap, unwrapMaybe } from "@/lib/supabase/unwrap"
 
+import { combineDetails, NO_DETAILS, type JobDetails } from "../lib/details"
 import { companyKey } from "../lib/filter"
 import type { InboxBoard, InboxCompany, InboxItem, InboxSettings, InboxSettingsUpdate } from "../lib/types"
 
@@ -102,6 +103,8 @@ export function useAddToInterested() {
   return useMutation({
     mutationFn: async (item: InboxItem) => {
       const supabase = createClient()
+      // The posting's page fills in pay, employment type and so on; without it, the feed's fields still make a job.
+      const details = await post<JobDetails>("/api/inbox/details", { itemId: item.id }).catch(() => combineDetails(item, NO_DETAILS, null))
       const jobs = queryClient.getQueryData<Job[]>(jobKeys.list())
       const column = (jobs ?? []).filter((j) => j.status === "interested").sort(byPosition)
       const job = unwrap(
@@ -110,10 +113,12 @@ export function useAddToInterested() {
           .insert({
             title: item.title,
             company: item.company,
-            location: item.location ?? (item.remote ? "Remote" : null),
+            location: details.location,
             posting_url: item.url,
-            description: item.description,
-            salary_range: item.salary,
+            description: details.description,
+            salary_range: details.salary,
+            employment_type: details.employmentType,
+            deadline: details.deadline,
             status: "interested",
             position: topPosition(column),
           })

@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { salaryFromText } from "./details"
 import { clip, DESCRIPTION_LIMIT, htmlToText } from "./text"
 import type { InboxBoard, Posting } from "./types"
 
@@ -33,7 +34,8 @@ function posting(p: Omit<Posting, "url" | "title" | "company"> & { url: string |
   const title = p.title?.trim()
   const company = p.company?.trim()
   if (!url || !title || !company || !p.externalId) return []
-  return [{ ...p, url, title, company, location: p.location?.trim() || null }]
+  // Many boards write the pay range only in the description.
+  return [{ ...p, url, title, company, location: p.location?.trim() || null, salary: p.salary ?? salaryFromText(p.description) }]
 }
 
 const greenhouseJob = z.object({

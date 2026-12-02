@@ -230,6 +230,19 @@ fixture suite). Each ends deployable.
   6 hours (its terms allow 4 a day). AI scoring (`POST /api/inbox/score`,
   20 postings, 10 per call) runs when the inbox sheet is opened, signed in,
   so the usual limits apply; postings appear as J1… to the model.
+- The age limit applies to every source, counted from the first-posted date
+  (Greenhouse `first_published`), and the inbox also hides waiting postings
+  that have since passed it. Locations match other names for the same place
+  (`SAME_PLACE` in `lib/filter.ts`: US/USA/United States, UK/United Kingdom,
+  NYC/New York…).
+- Add to Interested calls `POST /api/inbox/details`, which fetches the
+  posting's page once (public http(s) addresses only, redirects checked,
+  8 s, 2 MB) and reads its schema.org JobPosting JSON-LD for pay,
+  employment type, closing date, location and the full description; pay
+  ranges written in the text are found by `salaryFromText`
+  (`lib/details.ts`), which also runs at refresh so cards show pay. The
+  feed's own fields win; if the page can't be read, the job is made from
+  the feed alone.
 - With `AI_PROVIDER=fake`, the refresh serves three "E2E …" postings instead
   of fetching. The inbox e2e test runs on the desktop project only, because
   it changes the account's own settings row (and puts it back).

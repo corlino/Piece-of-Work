@@ -1,6 +1,4 @@
-import type { InboxLevel, InboxSettings, InboxSource, Posting } from "./types"
-
-const BOARD_SOURCES = new Set<InboxSource>(["greenhouse", "lever", "ashby"])
+import type { InboxLevel, InboxSettings, Posting } from "./types"
 
 /**
  * The rule filter (PRD 3.8 step 4): free, in code, before any AI call.
@@ -28,6 +26,24 @@ export function matchesTitle(title: string, keywords: string[], exclude: string[
 
 const ANYWHERE = ["anywhere", "worldwide", "global", "remote"]
 
+/** Names that mean the same place, so "UK" finds "London, United Kingdom" and "US" finds "Remote - USA". */
+const SAME_PLACE = [
+  ["united states", "united states of america", "us", "usa", "u s", "u s a"],
+  ["united kingdom", "uk", "u k", "great britain", "britain", "gb"],
+  ["new york", "new york city", "nyc"],
+  ["san francisco", "sf", "bay area"],
+  ["washington dc", "washington d c", "dc"],
+  ["united arab emirates", "uae"],
+  ["netherlands", "the netherlands", "holland"],
+]
+
+/** The place and the other names it goes by. */
+export function placeNames(location: string): string[] {
+  const key = words(location).join(" ")
+  const group = SAME_PLACE.find((names) => names.includes(key))
+  return group ?? [location]
+}
+
 /**
  * No locations set: anywhere. Otherwise the posting's location must name one
  * of them, or the job is remote, remote is allowed, and it isn't limited to
@@ -38,7 +54,7 @@ export function matchesLocation(posting: Pick<Posting, "location" | "remote">, l
   const place = posting.location ?? ""
   if (posting.remote && !remoteOk && wanted.length === 0) return false
   if (wanted.length === 0) return true
-  if (wanted.some((l) => hasPhrase(place, l))) return true
+  if (wanted.some((l) => placeNames(l).some((name) => hasPhrase(place, name)))) return true
   if (!posting.remote || !remoteOk) return false
   // "Worldwide" or "Remote" alone; "Remote - US" is limited to the US.
   return words(place).every((w) => ANYWHERE.includes(w))
@@ -74,8 +90,7 @@ export function passesRules(posting: Posting, rules: Rules, now: Date): boolean 
   return (
     matchesTitle(posting.title, rules.title_keywords, rules.exclude_words) &&
     matchesLocation(posting, rules.locations, rules.remote_ok) &&
-    // Company boards list only open jobs, often under their first-posted date, so age applies to search feeds.
-    (BOARD_SOURCES.has(posting.source) || isRecent(posting.postedAt, rules.max_age_days, now)) &&
+    isRecent(posting.postedAt, rules.max_age_days, now) &&
     !isMuted(posting.company, rules.muted_companies)
   )
 }
@@ -97,12 +112,17 @@ export function selectNew(postings: Posting[], rules: Rules, known: Set<string>,
   return kept
 }
 
-/** What the inbox shows: new, scored (or not yet), at a chosen level and above the minimum fit. */
+/**
+ * What the inbox shows: new, scored (or not yet), at a chosen level, above the
+ * minimum fit and within the age limit (which may have been lowered since the
+ * posting arrived).
+ */
 export function isShown(
-  item: { level: InboxLevel | null; fit: number | null },
-  settings: Pick<InboxSettings, "levels" | "min_fit">,
-  { lower = false } = {},
+  item: { level: InboxLevel | null; fit: number | null; posted_at: string | null },
+  settings: Pick<InboxSettings, "levels" | "min_fit" | "max_age_days">,
+  { lower = false, now = new Date() } = {},
 ): boolean {
+  if (!isRecent(item.posted_at, settings.max_age_days, now)) return false
   if (item.level && !settings.levels.includes(item.level)) return false
   if (!lower && item.fit !== null && item.fit < settings.min_fit) return false
   return true

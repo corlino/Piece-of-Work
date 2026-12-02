@@ -23,6 +23,7 @@ test("the inbox routes refuse signed-out requests and the cron needs its secret"
   const context = await browser.newContext({ storageState: { cookies: [], origins: [] } })
   expect((await context.request.post("/api/inbox/refresh")).status()).toBe(401)
   expect((await context.request.post("/api/inbox/score")).status()).toBe(401)
+  expect((await context.request.post("/api/inbox/details", { data: { itemId: "00000000-0000-4000-8000-000000000000" } })).status()).toBe(401)
   expect((await context.request.get("/api/inbox/refresh")).status()).toBe(401)
   expect((await context.request.get("/api/inbox/refresh", { headers: { Authorization: "Bearer wrong-secret-0000000" } })).status()).toBe(401)
   await context.close()
@@ -107,7 +108,10 @@ test.describe("Job inbox", () => {
     await expect(page.getByRole("button", { name: /^Inbox 2 new/, includeHidden: true })).toBeAttached()
     await expectAccessible(page, '[role="dialog"]')
 
+    // The job's fields come from the posting's details (no page fetch with AI_PROVIDER=fake).
+    const details = page.waitForResponse((r) => r.url().endsWith("/api/inbox/details"))
     await associate.getByRole("button", { name: "Add to Interested" }).click()
+    expect((await details).status()).toBe(200)
     await expect(page.getByText("E2E Associate Product Designer added to Interested.")).toBeVisible()
     await expect(associate).toHaveCount(0)
 
@@ -120,8 +124,13 @@ test.describe("Job inbox", () => {
 
     // The job carries the posting's link and description.
     const job = await withOwner(async (s) =>
-      (await s.from("jobs").select("status, posting_url, description").eq("title", "E2E Associate Product Designer").single()).data,
+      (await s.from("jobs").select("status, posting_url, description, location").eq("title", "E2E Associate Product Designer").single()).data,
     )
-    expect(job).toMatchObject({ status: "interested", posting_url: "https://example.com/jobs/e2e-1", description: "Design flows with the team. Figma, user research." })
+    expect(job).toMatchObject({
+      status: "interested",
+      posting_url: "https://example.com/jobs/e2e-1",
+      description: "Design flows with the team. Figma, user research.",
+      location: "London, UK",
+    })
   })
 })
