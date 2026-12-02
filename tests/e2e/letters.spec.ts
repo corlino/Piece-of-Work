@@ -268,11 +268,12 @@ test.describe("Manifesto", () => {
     // A second draft asks before replacing the paragraphs.
     await page.getByRole("button", { name: "AI draft", exact: true }).click()
     await page.getByRole("button", { name: "Rewrite the whole draft" }).click()
+    // The first draft's toast may still be showing, and the critique buttons are disabled only
+    // while the draft is written (too briefly to catch on a fast machine), so wait for the answer.
+    const secondDraft = page.waitForResponse((r) => r.url().endsWith("/api/ai/letter-draft") && r.ok(), { timeout: 30_000 })
     await page.getByRole("alertdialog").getByRole("button", { name: "Replace paragraphs" }).click()
-    // The first draft's toast may still be showing, so wait for the button the second draft disables.
-    const critiqueButton = page.getByRole("button", { name: "Save version and critique" })
-    await expect(critiqueButton).toBeDisabled()
-    await expect(critiqueButton).toBeEnabled({ timeout: 30_000 })
+    await secondDraft
+    await expect(page.getByRole("button", { name: "Save version and critique" })).toBeEnabled()
     await expect(page.getByText(/Draft written: 3 paragraphs/).first()).toBeVisible()
 
     // Critique: saves a version first, then scores it.
