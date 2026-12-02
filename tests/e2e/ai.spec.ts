@@ -13,8 +13,12 @@ async function pdfText(page: Page, url: string): Promise<string> {
   return (await extractText(pdf, { mergePages: true })).text
 }
 
+/**
+ * Toasts stacked behind the front one fade their text out as they slide under it, so axe can
+ * catch them mid-fade with low contrast; they're covered, not read.
+ */
 async function expectAccessible(page: Page) {
-  const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
+  const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).exclude('[data-sonner-toast][data-front="false"]').analyze()
   expect(results.violations).toEqual([])
 }
 
