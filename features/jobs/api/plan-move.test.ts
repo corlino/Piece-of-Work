@@ -19,6 +19,7 @@ function job(id: string, status: Job["status"], position: number, extra: Partial
     location: null,
     salary_range: null,
     employment_type: null,
+    date_posted: null,
     date_discovered: null,
     deadline: null,
     date_applied: null,

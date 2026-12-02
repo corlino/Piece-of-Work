@@ -23,6 +23,7 @@ describe("posting details", () => {
       salary: "$133,200–$238,900 a year",
       employmentType: "full_time",
       deadline: "2027-01-15",
+      datePosted: "2026-06-04",
       location: "New York, US; South San Francisco HQ, US",
       remote: true,
       description: "Pay\nThe annual US base salary range for this role is $133,200 - $238,900.",

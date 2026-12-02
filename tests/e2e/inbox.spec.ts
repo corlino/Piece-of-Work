@@ -124,7 +124,7 @@ test.describe("Job inbox", () => {
 
     // The job carries the posting's link and description.
     const job = await withOwner(async (s) =>
-      (await s.from("jobs").select("status, posting_url, description, location").eq("title", "E2E Associate Product Designer").single()).data,
+      (await s.from("jobs").select("status, posting_url, description, location, date_posted").eq("title", "E2E Associate Product Designer").single()).data,
     )
     expect(job).toMatchObject({
       status: "interested",
@@ -132,5 +132,7 @@ test.describe("Job inbox", () => {
       description: "Design flows with the team. Figma, user research.",
       location: "London, UK",
     })
+    // The fake posting went up an hour ago.
+    expect(job?.date_posted).toBe(new Date(Date.now() - 3_600_000).toISOString().slice(0, 10))
   })
 })
