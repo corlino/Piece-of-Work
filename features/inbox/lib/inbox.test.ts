@@ -146,7 +146,15 @@ describe("rule filter", () => {
     expect(dedupeKey("The Acme Ltd", "Product Designer!")).toBe(dedupeKey("Acme", "product designer"))
   })
 
-  it("keeps new postings once each, skipping known ones and old search results (not open board jobs)", () => {
+  it("knows other names for the same place", () => {
+    expect(matchesLocation({ location: "US / Canada", remote: false }, ["United States"], true)).toBe(true)
+    expect(matchesLocation({ location: "London, United Kingdom", remote: false }, ["UK"], true)).toBe(true)
+    expect(matchesLocation({ location: "Remote - USA", remote: true }, ["us"], false)).toBe(true)
+    expect(matchesLocation({ location: "NYC", remote: false }, ["New York"], true)).toBe(true)
+    expect(matchesLocation({ location: "Austin, TX", remote: false }, ["UK"], true)).toBe(false)
+  })
+
+  it("keeps new postings once each, skipping known, ruled-out and old ones", () => {
     const known = new Set([dedupeKey("Board Co", "Product Designer")])
     const kept = selectNew(
       [
@@ -162,15 +170,18 @@ describe("rule filter", () => {
       known,
       now,
     )
-    expect(kept.map((p) => p.externalId)).toEqual(["1", "7"])
+    expect(kept.map((p) => p.externalId)).toEqual(["1"])
   })
 
-  it("shows postings at a chosen level and above the minimum fit", () => {
-    const s = { levels: ["associate", "unknown"] as ("associate" | "unknown")[], min_fit: 50 }
-    expect(isShown({ level: null, fit: null }, s)).toBe(true)
-    expect(isShown({ level: "senior", fit: 90 }, s)).toBe(false)
-    expect(isShown({ level: "associate", fit: 40 }, s)).toBe(false)
-    expect(isShown({ level: "associate", fit: 40 }, s, { lower: true })).toBe(true)
+  it("shows postings at a chosen level, above the minimum fit and within the age limit", () => {
+    const s = { levels: ["associate", "unknown"] as ("associate" | "unknown")[], min_fit: 50, max_age_days: 14 }
+    const at = { posted_at: "2026-11-25T00:00:00Z" }
+    expect(isShown({ ...at, level: null, fit: null }, s, { now })).toBe(true)
+    expect(isShown({ ...at, level: "senior", fit: 90 }, s, { now })).toBe(false)
+    expect(isShown({ ...at, level: "associate", fit: 40 }, s, { now })).toBe(false)
+    expect(isShown({ ...at, level: "associate", fit: 40 }, s, { now, lower: true })).toBe(true)
+    expect(isShown({ posted_at: "2026-02-05T00:00:00Z", level: "associate", fit: 90 }, s, { now, lower: true })).toBe(false)
+    expect(isShown({ posted_at: null, level: "associate", fit: 90 }, s, { now })).toBe(true)
   })
 })
 

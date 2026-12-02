@@ -176,7 +176,7 @@ function RulesForm({ initial }: { initial: InboxSettings }) {
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-locations`}>Locations</Label>
           <Textarea id={`${id}-locations`} rows={3} value={locations} onChange={(e) => setLocations(e.target.value)} aria-describedby={`${id}-locations-hint`} />
-          {hint("One per line, such as London or United Kingdom. Leave empty for anywhere.", `${id}-locations-hint`)}
+          {hint("One per line, such as London, UK or United States (US, USA and NYC work too). Many postings name only a city, so list cities as well. Leave empty for anywhere.", `${id}-locations-hint`)}
           <label className="mt-1 flex items-start gap-3 text-sm font-medium">
             <input type="checkbox" className={checkbox} checked={remoteOk} onChange={(e) => setRemoteOk(e.target.checked)} />
             Include remote jobs open to these locations or worldwide
@@ -186,7 +186,7 @@ function RulesForm({ initial }: { initial: InboxSettings }) {
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-age`}>Maximum age (days)</Label>
             <Input id={`${id}-age`} inputMode="numeric" className="w-28" value={maxAge} onChange={(e) => setMaxAge(e.target.value)} aria-describedby={`${id}-age-hint`} />
-            {hint("For Adzuna and Remotive. Company boards list only open jobs, so all of theirs count.", `${id}-age-hint`)}
+            {hint("Counted from the day the job was first posted.", `${id}-age-hint`)}
           </div>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-fit`}>Minimum fit score</Label>
