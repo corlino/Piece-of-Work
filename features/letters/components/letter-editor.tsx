@@ -54,6 +54,7 @@ import {
 } from "../lib/snapshot"
 
 import { DEFAULT_CHOICES, LetterAIPanel, useLetterPicks, type AIChoices } from "./letter-ai-panel"
+import type { RewriteInput, RewriteOutcome } from "./letter-critique-panel"
 import { LetterPreview } from "./letter-preview"
 import { LetterVersionsPanel } from "./letter-versions-panel"
 
@@ -176,10 +177,10 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
     }
   }
 
-  /** Rewrite one paragraph with AI. Returns an error message, or null when done. */
-  async function rewrite(paragraphId: string, request: string): Promise<string | null> {
+  /** Rewrite one paragraph with AI, from the person's request or a critique suggestion. */
+  async function rewriteWith(paragraphId: string, input: RewriteInput): Promise<RewriteOutcome> {
     try {
-      const res = await rewriteParagraph.mutateAsync({ draft, paragraphId, picks, tone: choices.tone, request })
+      const res = await rewriteParagraph.mutateAsync({ draft, paragraphId, picks, tone: choices.tone, ...input })
       announceSwitch(res.notices)
       const before = draft.paragraphs.find((p) => p.id === paragraphId)
       const number = draft.paragraphs.findIndex((p) => p.id === paragraphId) + 1
@@ -187,20 +188,23 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
         ...d,
         paragraphs: d.paragraphs.map((p) => (p.id === paragraphId ? { ...p, text: res.text, sources: res.sources, edited: false } : p)),
       }))
-      toast.success(`Rewrote paragraph ${number}.`, {
-        action: before
-          ? {
-              label: "Undo",
-              onClick: () =>
-                setDraft((d) => ({ ...d, paragraphs: d.paragraphs.map((p) => (p.id === paragraphId ? before : p)) })),
-            }
-          : undefined,
-      })
+      const undo = () => {
+        if (!before) return
+        setDraft((d) => ({ ...d, paragraphs: d.paragraphs.map((p) => (p.id === paragraphId ? before : p)) }))
+        setAnnouncement(`Paragraph ${number} is back as it was.`)
+      }
+      toast.success(`Rewrote paragraph ${number}.`, { action: before ? { label: "Undo", onClick: undo } : undefined })
       for (const w of res.warnings) toast.warning(w, { duration: 10_000 })
-      return null
+      return { ok: true, text: res.text, undo }
     } catch (e) {
-      return e instanceof AIRequestError ? e.message : "Couldn't rewrite the paragraph. Try again."
+      return { ok: false, error: e instanceof AIRequestError ? e.message : "Couldn't rewrite the paragraph. Try again." }
     }
+  }
+
+  /** The Edit view's ✨ dialog: an error message, or null when done. */
+  async function rewrite(paragraphId: string, request: string): Promise<string | null> {
+    const res = await rewriteWith(paragraphId, { request })
+    return res.ok ? null : res.error
   }
 
   const words = wordCount(draft)
@@ -304,6 +308,7 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
                 setAnnouncement(`The AI wrote ${paragraphs.length} paragraphs.`)
               }}
               saveVersion={saveAs}
+              onRewrite={letter.analysis_id ? rewriteWith : undefined}
             />
           </div>
           <div className={view === "ai" ? "hidden" : "flex min-w-0 flex-col gap-5"}>

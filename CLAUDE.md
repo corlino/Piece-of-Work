@@ -205,6 +205,14 @@ fixture suite). Each ends deployable.
   whole library; numbers not in the library, job description or header, and
   a length outside about 200–450 words, are listed as "Check before you send
   it". `ScoreReport` in `critique-view.tsx` renders both critiques.
+- Critique suggestions can be applied: each recommendation stores the
+  snapshot ids of the paragraphs it cites (`paragraphIds`) and the library
+  rows it names (`sources`). "Rewrite paragraph N with this" sends the
+  suggestion through the paragraph rewrite (`suggestion` field, separate from
+  the person's 300-character request) with those rows added to the picks;
+  the new text shows under the suggestion with Undo. Paragraphs deleted since
+  the critique show "no longer in the letter". Critique buttons are disabled
+  while a whole draft is being written.
 - Shared editor pieces live in `components/editor/` (A4 preview frame, save
   indicator, Save version dialog, versions sheet) and `lib/hooks/use-autosave.ts`.
 - Malformed ids in URLs are "not found" without a query (`lib/ids.ts`).

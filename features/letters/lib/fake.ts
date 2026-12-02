@@ -59,8 +59,9 @@ const overlap = (a: string, b: string) => {
   return tokens(b).some((w) => words.has(w))
 }
 
-export function fakeLetterCritique(extraction: Extraction, letter: LetterContext): LetterCritiqueOutput {
+export function fakeLetterCritique(extraction: Extraction, letter: LetterContext, library: Map<string, string> = new Map()): LetterCritiqueOutput {
   const paragraphs = [...letter.paragraphs]
+  const point = [...library.keys()].find((id) => id.startsWith("I"))
   return {
     assessment: "The letter makes a clear case for this role. Some essential requirements aren't mentioned yet.",
     ratings: Object.values(LETTER_RUBRIC)
@@ -73,7 +74,7 @@ export function fakeLetterCritique(extraction: Extraction, letter: LetterContext
     strengths: ["Specific examples drawn from your experience."],
     recommendations: [
       {
-        text: "Open B1 with the result that best shows the job's top requirement.",
+        text: `Open B1 with the result that best shows the job's top requirement${point ? `, such as ${point}` : ""}.`,
         paragraphs: [...paragraphs.slice(0, 1).map(([id]) => id), "B99"],
         requirements: extraction.essential.slice(0, 1).map((r) => r.id),
       },

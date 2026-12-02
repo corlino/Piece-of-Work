@@ -44,7 +44,15 @@ export type RewriteResult = { text: string; sources: string[]; warnings: string[
 export function useRewriteParagraph(letterId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: { draft: LetterSnapshot; paragraphId: string; picks: Picks; tone: Tone; request: string }) =>
+    mutationFn: (input: {
+      draft: LetterSnapshot
+      paragraphId: string
+      picks: Picks
+      tone: Tone
+      request: string
+      suggestion?: string
+      sources?: string[]
+    }) =>
       post<RewriteResult>("/api/ai/letter-paragraph", { letterId, ...input }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: aiKeys.usage() }),
   })

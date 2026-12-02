@@ -82,6 +82,7 @@ export function rewritePrompt({
   role,
   current,
   request,
+  suggestion = "",
 }: {
   extraction: Extraction
   company: string
@@ -91,6 +92,8 @@ export function rewritePrompt({
   role: string
   current: string
   request: string
+  /** A change a critique of the letter suggested; apply the part that concerns this paragraph. */
+  suggestion?: string
 }): string {
   return `Role: ${extraction.role}
 Company: ${company || "(not stated; don't name one)"}
@@ -106,7 +109,7 @@ Rewrite paragraph ${number} (the ${role} paragraph). It currently reads:
 ${current || "(empty)"}
 </paragraph>
 
-${request ? `The person asks: <request>${request}</request>\n\n` : ""}<highlights>
+${request ? `The person asks: <request>${request}</request>\n\n` : ""}${suggestion ? `A review of the letter suggested this change; apply the part that concerns this paragraph, using only facts in <highlights> or the paragraph: <suggestion>${suggestion}</suggestion>\n\n` : ""}<highlights>
 ${highlights || "(none)"}
 </highlights>`
 }

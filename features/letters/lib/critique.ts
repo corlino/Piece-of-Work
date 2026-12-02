@@ -100,17 +100,17 @@ export const LETTER_METHOD: Record<LetterScoreCategory, string> = {
 export const LETTER_OVERALL_METHOD =
   "The overall score is a weighted average: Fit to the Job and Evidence count 3 times, Requirements Addressed 2 times, Opening and Closing and Clarity and Tone 1.5 times, Keyword Alignment and Structure and Length once."
 
-/** Paragraph ids the model sees: B1, B2… for the paragraphs that print. */
-export type LetterContext = { text: string; paragraphs: Map<string, { number: number; text: string }> }
+/** Paragraph ids the model sees: B1, B2… for the paragraphs that print; `id` is the snapshot's paragraph id. */
+export type LetterContext = { text: string; paragraphs: Map<string, { id: string; number: number; text: string }> }
 
 const flat = (s: string) => s.replace(/\s+/g, " ").trim()
 
 export function letterContext(letter: LetterSnapshot): LetterContext {
-  const paragraphs = new Map<string, { number: number; text: string }>()
+  const paragraphs = new Map<string, { id: string; number: number; text: string }>()
   const lines: string[] = []
   printableParagraphs(letter).forEach((p, i) => {
     const id = `B${i + 1}`
-    paragraphs.set(id, { number: i + 1, text: flat(p.text) })
+    paragraphs.set(id, { id: p.id, number: i + 1, text: flat(p.text) })
     lines.push(`[${id}] (${ROLE_LABEL[p.role].toLowerCase()}) ${flat(p.text)}`)
   })
   return { text: lines.join("\n\n"), paragraphs }
@@ -163,7 +163,17 @@ export const letterCritiqueResultSchema = z.object({
   requirements: z.array(z.object({ id: z.string(), text: z.string(), shown: z.boolean(), evidence: z.array(z.string()) })),
   keywords: z.array(z.object({ term: z.string(), relevance: z.enum(RELEVANCE), inLetter: z.boolean() })),
   strengths: z.array(z.string()),
-  recommendations: z.array(z.object({ text: z.string(), evidence: z.array(z.string()), requirements: z.array(z.string()) })),
+  recommendations: z.array(
+    z.object({
+      text: z.string(),
+      evidence: z.array(z.string()),
+      requirements: z.array(z.string()),
+      /** Snapshot ids of the paragraphs it concerns, so "Rewrite with this" can find them in the draft. */
+      paragraphIds: z.array(z.string()).default([]),
+      /** Library ids (entries, items, skills) it names, so a rewrite may draw on them. */
+      sources: z.array(z.uuid()).default([]),
+    }),
+  ),
   wordCount: z.number().int().nonnegative(),
   /** Things to check before sending, found in code (numbers not in the library or job description). */
   checks: z.array(z.string()),
@@ -187,6 +197,12 @@ export function letterOverallScore(scores: { category: LetterScoreCategory; scor
 
 const ID = (s: string) => s.replace(/[[\]\s]/g, "").toUpperCase()
 
+/** Real ids of the library rows a suggestion names by short id (E2, I14, S3), at most 10. */
+function libraryMentions(text: string, ids: Map<string, string>): string[] {
+  const found = [...text.matchAll(/\b([EIS]\d{1,4})\b/g)].map((m) => ids.get(m[1])).filter((id): id is string => Boolean(id))
+  return [...new Set(found)].slice(0, 10)
+}
+
 /** A length note in words, against the 250 to 400 the rubric asks for. */
 export function lengthCheck(words: number): string | null {
   if (words === 0) return null
@@ -204,6 +220,7 @@ export function buildLetterCritique({
   matcher,
   versionNo,
   library = new Map(),
+  libraryIds = new Map(),
   allowedText = "",
 }: {
   output: LetterCritiqueOutput
@@ -214,6 +231,8 @@ export function buildLetterCritique({
   versionNo: number
   /** Library ids (E2, I14, S3) and their text, from pickedContext().sources. */
   library?: Map<string, string>
+  /** Library short ids to the rows' real ids, from pickedContext().ids. */
+  libraryIds?: Map<string, string>
   /** Text a number may come from besides the library: the job description, the letter's header. */
   allowedText?: string
 }): LetterCritiqueResult {
@@ -287,11 +306,16 @@ export function buildLetterCritique({
     keywords,
     strengths: output.strengths.map(prose).filter(Boolean).slice(0, 8),
     recommendations: output.recommendations
-      .map((r) => ({
-        text: prose(r.text).slice(0, 800),
-        evidence: known(r.paragraphs).map(quote).slice(0, 3),
-        requirements: [...new Set(r.requirements.map(ID))].filter((q) => requirementIds.has(q)),
-      }))
+      .map((r) => {
+        const cited = known(r.paragraphs)
+        return {
+          text: prose(r.text).slice(0, 800),
+          evidence: cited.map(quote).slice(0, 3),
+          requirements: [...new Set(r.requirements.map(ID))].filter((q) => requirementIds.has(q)),
+          paragraphIds: cited.map((b) => paragraphs.get(b)!.id).slice(0, 3),
+          sources: libraryMentions(r.text, libraryIds),
+        }
+      })
       .filter((r) => r.text)
       .slice(0, 12),
     wordCount: count,

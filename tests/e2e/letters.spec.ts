@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright"
-import { expect, test, type Page } from "@playwright/test"
+import { expect, test, type Locator, type Page } from "@playwright/test"
 import { extractText, getDocumentProxy } from "unpdf"
 
 import { deleteTestData, withOwner } from "./cleanup"
@@ -9,6 +9,29 @@ const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 async function expectAccessible(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze()
   expect(results.violations).toEqual([])
+}
+
+/**
+ * Only the critique panel, from the top of the page: further down, the sticky Edit / AI draft
+ * switch covers whatever is scrolled under it, which axe reports as small targets.
+ */
+async function expectCritiqueAccessible(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, 0))
+  const results = await new AxeBuilder({ page }).include('section[aria-labelledby="ai-critique-heading"]').withTags(AXE_TAGS).analyze()
+  expect(results.violations).toEqual([])
+}
+
+/**
+ * Click a control near the end of the page on a phone. Playwright scrolls it only to the
+ * bottom edge, under the fixed bottom bar, and the toasts stacked there cover it until they
+ * time out, as they would for a person.
+ */
+async function clickCentred(page: Page, locator: Locator) {
+  // A pointer resting on the toasts pauses them.
+  await page.mouse.move(1, 1)
+  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 15_000 })
+  await locator.evaluate((el) => el.scrollIntoView({ block: "center" }))
+  await locator.click()
 }
 
 async function pdfText(page: Page, url: string): Promise<string> {
@@ -246,7 +269,11 @@ test.describe("Manifesto", () => {
     await page.getByRole("button", { name: "AI draft", exact: true }).click()
     await page.getByRole("button", { name: "Rewrite the whole draft" }).click()
     await page.getByRole("alertdialog").getByRole("button", { name: "Replace paragraphs" }).click()
-    await expect(page.getByText(/Draft written: 3 paragraphs/).first()).toBeVisible({ timeout: 30_000 })
+    // The first draft's toast may still be showing, so wait for the button the second draft disables.
+    const critiqueButton = page.getByRole("button", { name: "Save version and critique" })
+    await expect(critiqueButton).toBeDisabled()
+    await expect(critiqueButton).toBeEnabled({ timeout: 30_000 })
+    await expect(page.getByText(/Draft written: 3 paragraphs/).first()).toBeVisible()
 
     // Critique: saves a version first, then scores it.
     const critique = page.getByRole("region", { name: "Letter critique" })
@@ -256,10 +283,17 @@ test.describe("Manifesto", () => {
     await expect(critique.getByRole("meter", { name: "Fit to the Job" })).toBeVisible()
     await expect(critique.getByText(/words in the paragraphs\./)).toBeVisible()
     await expect(critique.getByRole("button", { name: "Critique version 1" })).toBeVisible()
-    // Only the critique: at this scroll position the sticky view switch covers the highlight
-    // checkboxes above it, which axe reports as small targets (they pass when in view, above).
-    const critiqueAxe = await new AxeBuilder({ page }).include('section[aria-labelledby="ai-critique-heading"]').withTags(AXE_TAGS).analyze()
-    expect(critiqueAxe.violations).toEqual([])
+    await expectCritiqueAccessible(page)
+
+    // Apply a suggestion: it rewrites the paragraph it names, shows the new text, and undoes.
+    const opening = await page.getByLabel("Paragraph 1 text").inputValue()
+    await clickCentred(page, critique.getByRole("button", { name: "Rewrite paragraph 1 with this" }))
+    await expect(critique.getByText("Paragraph 1 now reads:")).toBeVisible({ timeout: 30_000 })
+    await expect(critique.getByText(/\(Rewritten: Open paragraph 1 with the result/)).toBeVisible()
+    await expectCritiqueAccessible(page)
+    await clickCentred(page, critique.getByRole("button", { name: "Undo the rewrite of paragraph 1" }))
+    await expect(critique.getByRole("button", { name: "Rewrite paragraph 1 with this" })).toBeVisible()
+    await expect(page.getByLabel("Paragraph 1 text")).toHaveValue(opening)
 
     // It saves, and the PDF has the AI-written text.
     await expect(page.getByText("All changes saved")).toBeVisible({ timeout: 10_000 })
