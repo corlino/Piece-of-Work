@@ -6,7 +6,7 @@ export type TableName = keyof Database["public"]["Tables"]
 
 /**
  * Every table in the export (PL-02), in an order that reads well: account,
- * Job Watch, Panopticon, Resume Soup, Manifesto, AI. The `satisfies` check fails the
+ * Job Watch (with its inbox), Panopticon, Resume Soup, Manifesto, AI. The `satisfies` check fails the
  * build if a table is added to the schema and left out here.
  */
 export const EXPORT_TABLES = [
@@ -16,6 +16,9 @@ export const EXPORT_TABLES = [
   "job_contacts",
   "job_notes",
   "job_events",
+  "inbox_settings",
+  "inbox_companies",
+  "inbox_items",
   "library_entries",
   "library_items",
   "skills",
@@ -40,9 +43,10 @@ export const ALL_TABLES_EXPORTED: Missing extends never ? true : Missing = true
 export const ORDER_BY: Record<TableName, string[]> = {
   profiles: ["user_id"],
   settings: ["user_id"],
+  inbox_settings: ["user_id"],
   ai_usage: ["day", "provider"],
   ...Object.fromEntries(
-    EXPORT_TABLES.filter((t) => !["profiles", "settings", "ai_usage"].includes(t)).map((t) => [t, ["id"]]),
+    EXPORT_TABLES.filter((t) => !["profiles", "settings", "inbox_settings", "ai_usage"].includes(t)).map((t) => [t, ["id"]]),
   ),
 } as Record<TableName, string[]>
 
@@ -59,6 +63,9 @@ export const DELETE_ORDER = [
   "cover_letter_versions",
   "cover_letters",
   "ai_analyses",
+  "inbox_items",
+  "inbox_companies",
+  "inbox_settings",
   "job_contacts",
   "job_notes",
   "jobs",

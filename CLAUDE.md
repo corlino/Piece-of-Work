@@ -213,6 +213,26 @@ fixture suite). Each ends deployable.
   the new text shows under the suggestion with Undo. Paragraphs deleted since
   the critique show "no longer in the letter". Critique buttons are disabled
   while a whole draft is being written.
+- Job Inbox (PRD 3.8, BL5) lives in `features/inbox`: postings from
+  company boards on the watchlist (Greenhouse, Lever, Ashby public JSON),
+  Remotive and Adzuna. Only official feeds; never scrape LinkedIn, Indeed
+  or Glassdoor. Parsers (`lib/sources.ts`) treat every field as optional and
+  skip postings without a title or link. The rule filter (`lib/filter.ts`:
+  whole-word title phrases, exclude words, locations, age, muted companies)
+  and duplicate keys (company + title, against the inbox and the board) run
+  in code before any AI call.
+- The daily refresh is a Vercel cron (`vercel.json`, once a day on Hobby)
+  calling `GET /api/inbox/refresh` with `CRON_SECRET`. It has no signed-in
+  user, so it uses the secret-key client (the second use of
+  `SUPABASE_SECRET_KEY`) and only fetches and filters; every query in
+  `refreshInbox` names `user_id`. "Refresh now" (`POST`) runs the same as
+  the user, at most every 15 minutes. Remotive is fetched at most every
+  6 hours (its terms allow 4 a day). AI scoring (`POST /api/inbox/score`,
+  20 postings, 10 per call) runs when the inbox sheet is opened, signed in,
+  so the usual limits apply; postings appear as J1… to the model.
+- With `AI_PROVIDER=fake`, the refresh serves three "E2E …" postings instead
+  of fetching. The inbox e2e test runs on the desktop project only, because
+  it changes the account's own settings row (and puts it back).
 - Shared editor pieces live in `components/editor/` (A4 preview frame, save
   indicator, Save version dialog, versions sheet) and `lib/hooks/use-autosave.ts`.
 - Malformed ids in URLs are "not found" without a query (`lib/ids.ts`).
