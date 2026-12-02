@@ -93,18 +93,31 @@ export async function rewriteParagraph(
     picks,
     tone,
     request,
-  }: { letterId: string; draft: LetterSnapshot; paragraphId: string; picks: Picks; tone: Tone; request: string },
+    suggestion = "",
+    sources = [],
+  }: {
+    letterId: string
+    draft: LetterSnapshot
+    paragraphId: string
+    picks: Picks
+    tone: Tone
+    request: string
+    suggestion?: string
+    sources?: string[]
+  },
 ): Promise<{ text: string; sources: string[]; warnings: string[]; notices: Notice[] }> {
   const { letter, analysis } = await loadLetter(supabase, letterId)
   const index = draft.paragraphs.findIndex((p) => p.id === paragraphId)
   if (index < 0) throw new PipelineError(404, "That paragraph is no longer in the letter.")
   const target = draft.paragraphs[index]
-  // The paragraph's own sources count as picked, so a rewrite can keep them.
+  // The paragraph's own sources count as picked, so a rewrite can keep them, and so do
+  // the library rows a critique suggestion names. pickedContext only keeps ids it finds.
+  const extra = [...target.sources, ...sources]
   const context = await highlights(supabase, {
     ...picks,
-    itemIds: [...new Set([...picks.itemIds, ...target.sources])].slice(0, 30),
-    skillIds: [...new Set([...picks.skillIds, ...target.sources])].slice(0, 30),
-    entryIds: [...new Set([...picks.entryIds, ...target.sources])].slice(0, 20),
+    itemIds: [...new Set([...extra, ...picks.itemIds])].slice(0, 40),
+    skillIds: [...new Set([...extra, ...picks.skillIds])].slice(0, 40),
+    entryIds: [...new Set([...extra, ...picks.entryIds])].slice(0, 30),
   })
   await claim(supabase)
 
@@ -128,8 +141,9 @@ export async function rewriteParagraph(
       role: ROLE_LABEL[target.role].toLowerCase(),
       current: target.text,
       request,
+      suggestion,
     }),
-    fake: () => fakeParagraph(context, target.text, request),
+    fake: () => fakeParagraph(context, target.text, request || suggestion),
     temperature: WRITING_TEMPERATURE,
   })
   // Facts already in the letter (typed by the person) may stay.

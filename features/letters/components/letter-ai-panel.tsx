@@ -35,7 +35,7 @@ import { useAnalyzeLetter, useDraftLetter } from "../api/ai"
 import type { Letter } from "../api/letters"
 import { countPicks, EMPTY_PICKS, LENGTH, LENGTHS, suggestPicks, TONE, TONES, type Length, type Picks, type Tone } from "../lib/ai"
 import type { LetterParagraph, LetterSnapshot } from "../lib/snapshot"
-import { LetterCritiquePanel, type SaveForCritique } from "./letter-critique-panel"
+import { LetterCritiquePanel, type RewriteWith, type SaveForCritique } from "./letter-critique-panel"
 
 const checkbox = "mt-0.5 size-5 shrink-0 accent-pow-red"
 
@@ -71,6 +71,7 @@ export function LetterAIPanel({
   setChoices,
   onDraft,
   saveVersion,
+  onRewrite,
 }: {
   letter: Letter
   draft: LetterSnapshot
@@ -78,6 +79,8 @@ export function LetterAIPanel({
   setChoices: (fn: (c: AIChoices) => AIChoices) => void
   onDraft: (paragraphs: LetterParagraph[]) => void
   saveVersion: SaveForCritique
+  /** Set once the job is analyzed. */
+  onRewrite?: RewriteWith
 }) {
   const status = useAIStatus()
   const usage = useAIUsage()
@@ -194,7 +197,15 @@ export function LetterAIPanel({
         {usage.data && <UsageMeter quota={usage.data} />}
       </Panel>
 
-      <LetterCritiquePanel letter={letter} analysed={Boolean(result)} unavailable={unavailable} saveVersion={saveVersion} />
+      <LetterCritiquePanel
+        letter={letter}
+        draft={draft}
+        analysed={Boolean(result)}
+        unavailable={unavailable}
+        writing={write.isPending}
+        saveVersion={saveVersion}
+        onRewrite={onRewrite}
+      />
 
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>

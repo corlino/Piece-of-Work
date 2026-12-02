@@ -68,7 +68,7 @@ export async function critiqueLetter(
     schema: letterCritiqueOutput,
     instructions: LETTER_CRITIQUE_INSTRUCTIONS,
     prompt: letterCritiquePrompt({ extraction, company, letter: context.text, library: library.text }),
-    fake: () => fakeLetterCritique(extraction, context),
+    fake: () => fakeLetterCritique(extraction, context, library.sources),
   })
   const h = letter.header
   const result = buildLetterCritique({
@@ -79,6 +79,7 @@ export async function critiqueLetter(
     matcher: createMatcher(synonyms),
     versionNo,
     library: library.sources,
+    libraryIds: library.ids,
     allowedText: [jobDescription, company, extraction.role, letter.date, h.phone, h.location, ...h.links.map((l) => l.url)].join("\n"),
   })
 

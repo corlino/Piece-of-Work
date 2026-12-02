@@ -13,6 +13,9 @@ const body = z.object({
   picks: picksSchema,
   tone: z.enum(TONES),
   request: z.string().trim().max(300, "Keep the request under 300 characters.").default(""),
+  /** A critique suggestion to apply, and the library rows it names. */
+  suggestion: z.string().trim().max(1000).default(""),
+  sources: z.array(z.uuid()).max(10).default([]),
 })
 
 /** POST /api/ai/letter-paragraph: rewrite one paragraph of a cover letter. */

@@ -48,6 +48,7 @@ const letter: LetterSnapshot = {
 
 const context = letterContext(letter)
 const library = new Map([["I1", "Ran user research sessions with 40 customers"]])
+const libraryIds = new Map([["I1", "00000000-0000-4000-8000-000000000011"]])
 const matcher = createMatcher([])
 
 const output: LetterCritiqueOutput = {
@@ -79,7 +80,7 @@ describe("letterContext", () => {
 })
 
 describe("buildLetterCritique", () => {
-  const result = buildLetterCritique({ output, extraction, letter, context, matcher, versionNo: 3, library, allowedText: "" })
+  const result = buildLetterCritique({ output, extraction, letter, context, matcher, versionNo: 3, library, libraryIds, allowedText: "" })
 
   it("counts requirements and keywords in code, ignoring unknown paragraph ids", () => {
     expect(result.requirements.map((r) => [r.id, r.shown])).toEqual([
@@ -123,6 +124,17 @@ describe("buildLetterCritique", () => {
     expect(result.recommendations[0].evidence).toHaveLength(1)
   })
 
+  it("keeps the cited paragraphs' snapshot ids and the library rows a suggestion names, for Rewrite with this", () => {
+    expect(result.recommendations[0].paragraphIds).toEqual([letter.paragraphs[2].id])
+    expect(result.recommendations[0].sources).toEqual(["00000000-0000-4000-8000-000000000011"])
+  })
+
+  it("reads critiques stored before suggestions could be applied", () => {
+    const old = { ...result, recommendations: [{ text: "Older advice", evidence: [], requirements: [] }] }
+    const parsed = letterCritiqueResultSchema.parse(old)
+    expect(parsed.recommendations[0]).toEqual({ text: "Older advice", evidence: [], requirements: [], paragraphIds: [], sources: [] })
+  })
+
   it("flags numbers in neither the library nor the job description, and the length", () => {
     expect(result.checks).toEqual([
       "Paragraph 2 mentions 25, which isn't in your library or the job description.",
@@ -156,11 +168,15 @@ describe("rubric and labels", () => {
 
 describe("fakeLetterCritique", () => {
   it("runs through the checks cleanly, dropping its invented citation", () => {
-    const fake = fakeLetterCritique(extraction, context)
-    const result = buildLetterCritique({ output: fake, extraction, letter, context, matcher, versionNo: 1, library })
+    const fake = fakeLetterCritique(extraction, context, library)
+    const result = buildLetterCritique({ output: fake, extraction, letter, context, matcher, versionNo: 1, library, libraryIds })
     expect(result.scores.every((s) => s.category === "requirements_addressed" || s.category === "keyword_alignment" || s.criteria.length === 3)).toBe(true)
     expect(result.requirements.find((r) => r.id === "R1")?.shown).toBe(true)
     expect(result.recommendations[0].evidence).toHaveLength(1)
-    expect(result.recommendations[0].text).toBe("Open paragraph 1 with the result that best shows the job's top requirement.")
+    expect(result.recommendations[0].text).toBe(
+      "Open paragraph 1 with the result that best shows the job's top requirement, such as “Ran user research sessions with 40 customers”.",
+    )
+    expect(result.recommendations[0].paragraphIds).toEqual([letter.paragraphs[0].id])
+    expect(result.recommendations[0].sources).toEqual(["00000000-0000-4000-8000-000000000011"])
   })
 })

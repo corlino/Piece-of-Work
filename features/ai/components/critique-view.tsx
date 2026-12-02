@@ -41,19 +41,24 @@ export function CritiqueView({ result }: { result: CritiqueResult }) {
   return <ScoreReport result={result} labels={CATEGORY_LABEL} overallMethod={OVERALL_METHOD} subject="resume" />
 }
 
-/** The shared critique layout; `subject` words the copy, `children` adds checks after the assessment. */
+/**
+ * The shared critique layout; `subject` words the copy, `children` adds checks after the assessment and
+ * `recommendationAction` adds controls under a recommendation (by index).
+ */
 export function ScoreReport({
   result,
   labels,
   overallMethod,
   subject,
   children,
+  recommendationAction,
 }: {
   result: ScoreReportData
   labels: Record<string, string>
   overallMethod: string
   subject: "resume" | "letter"
   children?: ReactNode
+  recommendationAction?: (index: number) => ReactNode
 }) {
   const missing = result.requirements.filter((r) => !r.shown)
   return (
@@ -164,6 +169,7 @@ export function ScoreReport({
                     ))}
                   </ul>
                 )}
+                {recommendationAction?.(i)}
               </li>
             ))}
           </ol>
