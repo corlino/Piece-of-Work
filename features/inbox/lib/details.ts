@@ -14,12 +14,22 @@ export type JobDetails = {
   employmentType: EmploymentType | null
   /** YYYY-MM-DD */
   deadline: string | null
+  /** YYYY-MM-DD */
+  datePosted: string | null
   location: string | null
   remote: boolean
   description: string | null
 }
 
-export const NO_DETAILS: JobDetails = { salary: null, employmentType: null, deadline: null, location: null, remote: false, description: null }
+export const NO_DETAILS: JobDetails = {
+  salary: null,
+  employmentType: null,
+  deadline: null,
+  datePosted: null,
+  location: null,
+  remote: false,
+  description: null,
+}
 
 type Json = Record<string, unknown>
 const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v)
@@ -109,6 +119,15 @@ function futureDate(value: unknown, now: Date): string | null {
   return new Date(time).toISOString().slice(0, 10)
 }
 
+/** YYYY-MM-DD for a date that isn't in the future. */
+function pastDate(value: unknown, now: Date): string | null {
+  const raw = text(value)
+  if (!raw) return null
+  const time = Date.parse(raw)
+  if (Number.isNaN(time) || time > now.getTime() + 86_400_000) return null
+  return new Date(time).toISOString().slice(0, 10)
+}
+
 /** The fields a page's JobPosting data gives. */
 export function detailsFromHtml(html: string, now = new Date()): JobDetails {
   const posting = jobPostings(html)[0]
@@ -122,6 +141,7 @@ export function detailsFromHtml(html: string, now = new Date()): JobDetails {
     salary: formatBaseSalary(posting.baseSalary),
     employmentType: employment ?? null,
     deadline: futureDate(posting.validThrough, now),
+    datePosted: pastDate(posting.datePosted, now),
     location: places.length ? [...new Set(places)].join("; ").slice(0, 200) : null,
     remote: asArray(posting.jobLocationType).some((t) => t === "TELECOMMUTE"),
     description: description ? clip(description, DESCRIPTION_LIMIT) : null,
@@ -187,6 +207,7 @@ export function combineDetails(
     salary: item.salary ?? page.salary ?? salaryFromText(description) ?? salaryFromText(pageText),
     employmentType: page.employmentType ?? employmentFromText(item.title, description),
     deadline: page.deadline,
+    datePosted: page.datePosted,
     location: location?.slice(0, 200) ?? null,
     remote,
     description,

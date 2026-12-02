@@ -43,6 +43,7 @@ export const jobFormSchema = z.object({
   employment_type: z
     .enum(["", "full_time", "part_time", "contract", "temporary", "internship", "freelance", "other"])
     .transform((v) => v || null),
+  date_posted: optionalDate,
   date_discovered: optionalDate,
   deadline: optionalDate,
   date_applied: optionalDate,
@@ -63,6 +64,7 @@ export function emptyJobForm(today: string): JobFormValues {
     location: "",
     salary_range: "",
     employment_type: "",
+    date_posted: "",
     date_discovered: today,
     deadline: "",
     date_applied: "",
@@ -79,6 +81,7 @@ export function jobToForm(job: Omit<JobInsert, "id">): JobFormValues {
     location: job.location ?? "",
     salary_range: job.salary_range ?? "",
     employment_type: job.employment_type ?? "",
+    date_posted: job.date_posted ?? "",
     date_discovered: job.date_discovered ?? "",
     deadline: job.deadline ?? "",
     date_applied: job.date_applied ?? "",

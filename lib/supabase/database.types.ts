@@ -590,6 +590,7 @@ export type Database = {
           created_at: string
           date_applied: string | null
           date_discovered: string | null
+          date_posted: string | null
           deadline: string | null
           description: string | null
           employment_type: Database["public"]["Enums"]["employment_type"] | null
@@ -608,6 +609,7 @@ export type Database = {
           created_at?: string
           date_applied?: string | null
           date_discovered?: string | null
+          date_posted?: string | null
           deadline?: string | null
           description?: string | null
           employment_type?:
@@ -628,6 +630,7 @@ export type Database = {
           created_at?: string
           date_applied?: string | null
           date_discovered?: string | null
+          date_posted?: string | null
           deadline?: string | null
           description?: string | null
           employment_type?:

@@ -16,6 +16,7 @@ function job(overrides: Partial<Job>): Job {
     location: null,
     salary_range: null,
     employment_type: null,
+    date_posted: null,
     date_discovered: null,
     deadline: null,
     date_applied: null,

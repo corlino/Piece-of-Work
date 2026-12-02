@@ -142,6 +142,9 @@ export function JobFormDialog({ open, onOpenChange, job, defaultStatus, onCreate
           <Field id="salary_range" label="Salary range" error={errors.salary_range?.message}>
             {(a) => <Input {...a} placeholder="e.g. $90k–$110k" {...register("salary_range")} />}
           </Field>
+          <Field id="date_posted" label="Date posted" error={errors.date_posted?.message}>
+            {(a) => <Input {...a} type="date" {...register("date_posted")} />}
+          </Field>
           <Field id="date_discovered" label="Date found" error={errors.date_discovered?.message}>
             {(a) => <Input {...a} type="date" {...register("date_discovered")} />}
           </Field>

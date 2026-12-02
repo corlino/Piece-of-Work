@@ -202,6 +202,7 @@ function Overview({ job }: { job: Job }) {
     ["Location", job.location ?? ""],
     ["Salary range", job.salary_range ?? ""],
     ["Employment type", job.employment_type ? EMPLOYMENT_LABEL[job.employment_type] : ""],
+    ["Date posted", formatDate(job.date_posted)],
     ["Date found", formatDate(job.date_discovered)],
     ["Deadline", formatDate(job.deadline)],
     ["Date applied", formatDate(job.date_applied)],
@@ -209,7 +210,7 @@ function Overview({ job }: { job: Job }) {
   return (
     <dl className="grid grid-cols-2 gap-0.5 border-2 border-pow-black bg-pow-black">
       {rows.map(([label, value]) => (
-        <div key={label} className="bg-pow-white p-3 first:col-span-2 last:col-span-2 sm:first:col-span-1 sm:last:col-span-1">
+        <div key={label} className="bg-pow-white p-3 first:col-span-2 sm:first:col-span-1 sm:last:col-span-2">
           <dt className="text-[11px] font-bold tracking-widest uppercase">{label}</dt>
           <dd className={value ? "mt-1 font-semibold" : "mt-1 font-medium text-pow-muted"}>{value || "Not set"}</dd>
         </div>

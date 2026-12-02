@@ -119,6 +119,7 @@ export function useAddToInterested() {
             salary_range: details.salary,
             employment_type: details.employmentType,
             deadline: details.deadline,
+            date_posted: item.posted_at?.slice(0, 10) ?? details.datePosted,
             status: "interested",
             position: topPosition(column),
           })
