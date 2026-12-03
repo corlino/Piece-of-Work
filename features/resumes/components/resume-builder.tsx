@@ -37,6 +37,7 @@ import { SECTION_LABEL, SECTION_TYPES, readSnapshot, type ResumeSnapshot, type S
 
 import { BuilderContext, buildLookup, useBuilder } from "./builder-context"
 import { CollapseButton, CollapsedSummary } from "./collapse-button"
+import { DesignPicker } from "./design-picker"
 import { HeaderEditor } from "./header-editor"
 import { ResumePreview } from "./resume-preview"
 import { SectionEditor } from "./section-editor"
@@ -298,6 +299,7 @@ function Builder({
           </div>
 
           <div className={`min-w-0 lg:sticky lg:top-6 ${view === "preview" ? "" : "hidden lg:block"}`}>
+          <DesignPicker id="resume" design={draft.design} size={draft.size} onChange={(next) => setDraft((d) => ({ ...d, ...next }))} />
             <div
               tabIndex={0}
               role="region"

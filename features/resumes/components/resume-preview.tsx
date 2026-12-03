@@ -1,98 +1,81 @@
 "use client"
 
-import { Fragment } from "react"
-
 import { A4Page, PreviewLink, pt } from "@/components/editor/a4-page"
 
 import { printableSections } from "../lib/build"
 import type { ResumeEntry, ResumeSection, ResumeSnapshot, SectionType } from "../lib/snapshot"
-import { contactParts, displayUrl, entryHeading, entrySubtitle, safeHref, titleLink } from "../template/contact"
-import { COLOR, FONT, SPACE } from "../template/tokens"
+import { displayUrl, entryHeading, entrySubtitle, safeHref, titleLink } from "../template/contact"
+import { lookFor, skillLines, type Look } from "../template/designs"
+
+import { PreviewHeader, PreviewHeading } from "./preview-parts"
 
 /**
- * The HTML twin of the classic-v1 PDF (TAD 8), built from the same tokens,
- * on an A4 sheet that scales to fit its column.
+ * The HTML twin of the resume PDF (TAD 8), built from the same design
+ * measurements, on an A4 sheet that scales to fit its column.
  */
 export function ResumePreview({ snapshot, label = "Resume preview" }: { snapshot: ResumeSnapshot; label?: string }) {
   const sections = printableSections(snapshot)
   const { header } = snapshot
-  const contact = contactParts(header)
+  const look = lookFor(snapshot.design, snapshot.size)
 
   return (
-    <A4Page label={label}>
-      {(header.name || header.headline || contact.length > 0) && (
-        <header style={{ marginBottom: pt(SPACE.afterHeader) }}>
-          {header.name && (
-            <p style={{ fontSize: pt(FONT.name), fontWeight: 700, lineHeight: 1.1 }}>{header.name}</p>
-          )}
-          {header.headline && <p style={{ fontSize: pt(FONT.headline), marginTop: pt(2) }}>{header.headline}</p>}
-          {contact.length > 0 && (
-            <p style={{ fontSize: pt(FONT.contact), color: COLOR.muted, marginTop: pt(4) }}>
-              {contact.map((p, i) => (
-                <Fragment key={i}>
-                  {i > 0 && "  |  "}
-                  {p.href ? <PreviewLink href={p.href}>{p.text}</PreviewLink> : p.text}
-                </Fragment>
-              ))}
-            </p>
-          )}
-        </header>
-      )}
-
+    <A4Page
+      label={label}
+      style={{ padding: pt(look.margin), fontSize: pt(look.font.body), lineHeight: look.lineHeight, color: look.color.text }}
+    >
+      <PreviewHeader header={header} look={look} rule={look.headerRule} after={look.headerRule ? look.space.beforeSection - 3 : look.space.afterHeader} />
       {sections.length === 0 && !header.name ? (
         <p className="font-sans text-sm font-semibold text-pow-muted">
           Add content on the left and it appears here as it will in the PDF.
         </p>
       ) : (
-        sections.map((s) => <PreviewSection key={s.id} section={s} />)
+        sections.map((s, i) => <PreviewSection key={s.id} section={s} look={look} first={i === 0} />)
       )}
     </A4Page>
   )
 }
 
-function PreviewSection({ section }: { section: ResumeSection }) {
+function PreviewSection({ section, look, first }: { section: ResumeSection; look: Look; first: boolean }) {
   return (
-    <section style={{ marginTop: pt(SPACE.beforeSection) }}>
-      <h2
-        style={{
-          fontSize: pt(FONT.heading),
-          fontWeight: 700,
-          textTransform: "uppercase",
-          letterSpacing: pt(0.6),
-          borderBottom: `${pt(SPACE.ruleWidth)} solid ${COLOR.rule}`,
-          paddingBottom: pt(2),
-          marginBottom: pt(SPACE.afterHeading),
-        }}
-      >
-        {section.title}
-      </h2>
+    <section style={{ marginTop: first ? 0 : pt(look.space.beforeSection) }}>
+      <PreviewHeading look={look}>{section.title}</PreviewHeading>
       {section.type === "skills" ? (
-        <p>{section.blocks.map((b) => b.text.trim()).join(", ")}</p>
+        skillLines(section.blocks).map((l, i) => (
+          <p key={i} style={{ marginTop: i > 0 ? pt(look.space.betweenBullets) : 0 }}>
+            {l.label && <strong style={{ fontWeight: 700, color: look.color.label }}>{l.label}: </strong>}
+            {l.text}
+          </p>
+        ))
       ) : section.type === "summary" ? (
-        section.blocks.map((b) => (
-          <p key={b.id} style={{ marginTop: pt(2), whiteSpace: "pre-line" }}>
+        section.blocks.map((b, i) => (
+          <p key={b.id} style={{ marginTop: i > 0 ? pt(2) : 0, whiteSpace: "pre-line" }}>
             {b.text}
           </p>
         ))
       ) : section.type === "custom" ? (
-        <Bullets blocks={section.blocks} />
+        <Bullets blocks={section.blocks} look={look} />
       ) : (
-        section.entries.map((e) => <PreviewEntry key={e.id} entry={e} type={section.type} />)
+        section.entries.map((e) => <PreviewEntry key={e.id} entry={e} type={section.type} look={look} />)
       )}
     </section>
   )
 }
 
-
-function PreviewEntry({ entry, type }: { entry: ResumeEntry; type: SectionType }) {
-  const subtitle = entrySubtitle(entry)
+function PreviewEntry({ entry, type, look }: { entry: ResumeEntry; type: SectionType; look: Look }) {
+  const c = look.color
   const heading = entryHeading(entry)
   const inline = titleLink(type, entry)
   const href = safeHref(entry.link)
+  const org = entry.organization.trim()
+  const location = entry.location.trim()
+  const description = entry.description.trim()
+  const subtitle = look.orgInline ? "" : entrySubtitle(entry)
+  const small = { fontSize: pt(look.font.small), marginTop: pt(2) }
+  const row = { display: "flex", justifyContent: "space-between", gap: pt(12) }
   return (
-    <div style={{ marginBottom: pt(SPACE.betweenEntries) }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: pt(12) }}>
-        <h3 style={{ fontSize: pt(FONT.title), fontWeight: 600 }}>
+    <div style={{ marginBottom: pt(look.space.betweenEntries) }}>
+      <div style={row}>
+        <h3 style={{ fontWeight: 700 }}>
           {heading}
           {inline && (
             <>
@@ -100,29 +83,37 @@ function PreviewEntry({ entry, type }: { entry: ResumeEntry; type: SectionType }
               <PreviewLink href={inline.href}>{inline.label}</PreviewLink>
             </>
           )}
+          {look.orgInline && org && (
+            <>
+              {(heading || inline) && <span style={{ fontWeight: 400, color: c.muted, whiteSpace: "pre" }}>{"  |  "}</span>}
+              <span style={{ fontWeight: 400 }}>{org}</span>
+            </>
+          )}
         </h3>
-        {entry.dates && <p style={{ fontSize: pt(FONT.small), flexShrink: 0 }}>{entry.dates}</p>}
+        {entry.dates && <p style={{ fontSize: pt(look.font.small), fontWeight: 600, color: c.dates, flexShrink: 0 }}>{entry.dates}</p>}
       </div>
-      {subtitle && <p style={{ fontSize: pt(FONT.small), fontStyle: "italic", color: COLOR.muted }}>{subtitle}</p>}
-      {entry.description.trim() && <p style={{ marginTop: pt(2), whiteSpace: "pre-line" }}>{entry.description}</p>}
-      <Bullets blocks={entry.blocks} />
-      {entry.tools.trim() && <p style={{ fontSize: pt(FONT.small), marginTop: pt(2) }}>Tools: {entry.tools}</p>}
-      {entry.link.trim() && !inline && (
-        <p style={{ fontSize: pt(FONT.small), marginTop: pt(2) }}>
-          {href ? <PreviewLink href={href}>{displayUrl(entry.link)}</PreviewLink> : entry.link}
-        </p>
+      {subtitle && <p style={{ fontSize: pt(look.font.small), fontStyle: "italic", color: c.muted }}>{subtitle}</p>}
+      {look.orgInline && (description || location) && (
+        <div style={row}>
+          <p style={{ flex: 1, fontSize: pt(look.font.small), fontStyle: "italic", color: c.muted, whiteSpace: "pre-line" }}>{description}</p>
+          {location && <p style={{ fontSize: pt(look.font.small), color: c.muted, flexShrink: 0 }}>{location}</p>}
+        </div>
       )}
+      {!look.orgInline && description && <p style={{ marginTop: pt(2), whiteSpace: "pre-line" }}>{entry.description}</p>}
+      <Bullets blocks={entry.blocks} look={look} />
+      {entry.tools.trim() && <p style={small}>Tools: {entry.tools}</p>}
+      {entry.link.trim() && !inline && <p style={small}>{href ? <PreviewLink href={href}>{displayUrl(entry.link)}</PreviewLink> : entry.link}</p>}
     </div>
   )
 }
 
-function Bullets({ blocks }: { blocks: { id: string; text: string }[] }) {
+function Bullets({ blocks, look }: { blocks: { id: string; text: string }[]; look: Look }) {
   if (blocks.length === 0) return null
   return (
     <ul>
       {blocks.map((b) => (
-        <li key={b.id} style={{ display: "flex", marginTop: pt(SPACE.betweenBullets) }}>
-          <span aria-hidden style={{ width: pt(SPACE.bulletIndent), flexShrink: 0 }}>
+        <li key={b.id} style={{ display: "flex", marginTop: pt(look.space.betweenBullets) }}>
+          <span aria-hidden style={{ width: pt(look.space.bulletIndent), flexShrink: 0, color: look.color.bullet }}>
             •
           </span>
           <span style={{ flex: 1, whiteSpace: "pre-line" }}>{b.text}</span>

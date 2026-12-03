@@ -123,6 +123,12 @@ test.describe("Resume builder", () => {
     await expect(preview).toContainText("in six months")
     await expect(preview).not.toContainText("Owned the design system")
     await expect(preview).toContainText(skill)
+    // Design and text size are saved with the draft and used by the PDF.
+    await page.getByLabel("Design", { exact: true }).selectOption("accent")
+    await page.getByLabel("Text size", { exact: true }).selectOption("compact")
+    await expect(preview.getByText("Test Person", { exact: true })).toHaveCSS("text-transform", "uppercase")
+    // Choosing scrolled the pickers under the phones' sticky view bar, which axe reads as overlapping targets.
+    await page.evaluate(() => window.scrollTo(0, 0))
     await expectAccessible(page)
     if (isMobile) await page.getByRole("button", { name: "Edit", exact: true }).click()
 
@@ -134,7 +140,8 @@ test.describe("Resume builder", () => {
 
     // The PDF has real text, in section order.
     const text = await pdfText(page, `/api/resumes/${resumeId}/pdf`)
-    expect(text).toContain("Test Person")
+    // Accent prints the name in capitals.
+    expect(text).toContain("TEST PERSON")
     expect(text.indexOf("EXPERIENCE")).toBeGreaterThan(-1)
     expect(text.indexOf("EXPERIENCE")).toBeLessThan(text.indexOf("SKILLS"))
     expect(text).toContain(`Ran research sessions ${id}`)
@@ -147,6 +154,8 @@ test.describe("Resume builder", () => {
     })
     await page.reload()
     await expect(experience.getByText("Library updated")).toBeVisible()
+    await expect(page.getByLabel("Design", { exact: true })).toHaveValue("accent")
+    await expect(page.getByLabel("Text size", { exact: true })).toHaveValue("compact")
     await expect(experience.getByText(`Ran research sessions ${id}`)).toBeVisible()
     const versionText = await pdfText(page, `/api/resumes/${resumeId}/pdf?version=1`)
     expect(versionText).toContain(`Ran research sessions ${id}`)

@@ -1,6 +1,6 @@
 import { z } from "zod"
 
-import { headerSchema, MAX_LINE, MAX_TEXT, type ResumeHeader } from "@/features/resumes/lib/snapshot"
+import { designSchema, headerSchema, MAX_LINE, MAX_TEXT, sizeSchema, type ResumeHeader } from "@/features/resumes/lib/snapshot"
 
 /**
  * The cover letter snapshot (PRD 8, TAD 4.5). A letter's draft and every
@@ -37,6 +37,9 @@ export const recipientSchema = z.object({
 
 export const letterSchema = z.object({
   template: z.literal("letter-v1"),
+  /** The same designs and sizes as resumes, so a letter can match its resume. */
+  design: designSchema,
+  size: sizeSchema,
   header: headerSchema,
   date: line,
   recipient: recipientSchema,
@@ -62,6 +65,8 @@ export const EMPTY_RECIPIENT: LetterRecipient = { name: "", title: "", company: 
 export function emptyLetter(): LetterSnapshot {
   return {
     template: "letter-v1",
+    design: "classic",
+    size: "standard",
     header: { name: "", headline: "", email: "", phone: "", location: "", links: [] },
     date: "",
     recipient: { ...EMPTY_RECIPIENT },

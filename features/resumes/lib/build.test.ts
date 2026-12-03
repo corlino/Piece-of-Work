@@ -182,6 +182,15 @@ describe("reading and printing", () => {
     expect(readSnapshot({ template: "classic-v1", sections: "nope" })).toBeNull()
   })
 
+  it("reads older resumes as the Classic design at the Standard size", () => {
+    const old: Record<string, unknown> = { ...initialSnapshot(null) }
+    delete old.design
+    delete old.size
+    expect(readSnapshot(old)).toMatchObject({ design: "classic", size: "standard" })
+    expect(readSnapshot({ ...old, design: "accent", size: "compact" })).toMatchObject({ design: "accent", size: "compact" })
+    expect(readSnapshot({ ...old, design: "neon" })).toBeNull()
+  })
+
   it("skips empty sections, entries and blocks", () => {
     const s = initialSnapshot(null)
     const exp = toggleLibraryEntry(s.sections[1], libraryEntry(), T0)
