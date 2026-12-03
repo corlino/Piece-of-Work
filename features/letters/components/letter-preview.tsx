@@ -2,58 +2,32 @@
 
 import { Fragment } from "react"
 
-import { A4Page, PreviewLink, pt } from "@/components/editor/a4-page"
-import { contactParts } from "@/features/resumes/template/contact"
-import { COLOR, FONT, PAGE } from "@/features/resumes/template/tokens"
+import { A4Page, pt } from "@/components/editor/a4-page"
+import { PreviewHeader } from "@/features/resumes/components/preview-parts"
+import { lookFor } from "@/features/resumes/template/designs"
 
 import { printableParagraphs } from "../lib/build"
 import type { LetterSnapshot } from "../lib/snapshot"
-import { LETTER } from "../template/tokens"
 
-/** The HTML twin of the letter-v1 PDF, built from the same tokens. */
+/** The HTML twin of the letter PDF, built from the same design measurements. */
 export function LetterPreview({ letter, label = "Letter preview" }: { letter: LetterSnapshot; label?: string }) {
-  const { header, recipient } = letter
-  const contact = contactParts(header)
-  const recipientLines = [recipient.name, recipient.title, recipient.company, recipient.address].filter((l) => l.trim())
+  const { recipient } = letter
+  const look = lookFor(letter.design, letter.size)
+  const l = look.letter
+  const recipientLines = [recipient.name, recipient.title, recipient.company, recipient.address].filter((r) => r.trim())
   const paragraphs = printableParagraphs(letter)
-  const block = { marginBottom: pt(LETTER.betweenBlocks) }
+  const block = { marginBottom: pt(l.betweenBlocks) }
 
   return (
-    <A4Page
-      label={label}
-      style={{
-        padding: `${pt(PAGE.margin)} ${pt(PAGE.margin + LETTER.extraMargin)}`,
-        fontSize: pt(LETTER.body),
-        lineHeight: LETTER.lineHeight,
-      }}
-    >
-      {(header.name || contact.length > 0) && (
-        <header>
-          {header.name && <p style={{ fontSize: pt(FONT.name), fontWeight: 700, lineHeight: 1.1 }}>{header.name}</p>}
-          {header.headline && <p style={{ fontSize: pt(FONT.headline), marginTop: pt(2) }}>{header.headline}</p>}
-          {contact.length > 0 && (
-            <p style={{ fontSize: pt(FONT.contact), color: COLOR.muted, marginTop: pt(4) }}>
-              {contact.map((p, i) => (
-                <Fragment key={i}>
-                  {i > 0 && "  |  "}
-                  {p.href ? <PreviewLink href={p.href}>{p.text}</PreviewLink> : p.text}
-                </Fragment>
-              ))}
-            </p>
-          )}
-          <div
-            aria-hidden
-            style={{ borderBottom: `0.75pt solid ${COLOR.rule}`, marginTop: pt(10), marginBottom: pt(LETTER.afterHeader) }}
-          />
-        </header>
-      )}
+    <A4Page label={label} style={{ padding: pt(l.margin), fontSize: pt(l.body), lineHeight: l.lineHeight, color: look.color.text }}>
+      <PreviewHeader header={letter.header} look={look} rule after={l.afterHeader} />
       {letter.date.trim() && <p style={block}>{letter.date}</p>}
       {recipientLines.length > 0 && (
         <p style={block}>
-          {recipientLines.map((l, i) => (
+          {recipientLines.map((r, i) => (
             <Fragment key={i}>
               {i > 0 && <br />}
-              {l}
+              {r}
             </Fragment>
           ))}
         </p>
@@ -65,13 +39,13 @@ export function LetterPreview({ letter, label = "Letter preview" }: { letter: Le
         </p>
       ) : (
         paragraphs.map((p) => (
-          <p key={p.id} style={{ marginBottom: pt(LETTER.betweenParagraphs), whiteSpace: "pre-line" }}>
+          <p key={p.id} style={{ marginBottom: pt(l.betweenParagraphs), whiteSpace: "pre-line" }}>
             {p.text}
           </p>
         ))
       )}
       {letter.signOff.trim() && <p>{letter.signOff}</p>}
-      {letter.signature.trim() && <p style={{ marginTop: pt(LETTER.signatureGap) }}>{letter.signature}</p>}
+      {letter.signature.trim() && <p style={{ marginTop: pt(l.signatureGap) }}>{letter.signature}</p>}
     </A4Page>
   )
 }

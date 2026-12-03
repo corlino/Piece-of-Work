@@ -9,9 +9,12 @@ import { describe, expect, it } from "vitest"
 import { createSection, customBlock, customEntry, initialSnapshot } from "../lib/build"
 
 import { registerResumeFonts, ResumeDocument } from "./resume-pdf"
+import { DESIGN_IDS, SIZE_IDS } from "../lib/snapshot"
+
+import { skillLines } from "./designs"
 import { FONT_DIR } from "./tokens"
 
-describe("classic-v1 PDF", () => {
+describe("resume PDF", () => {
   it("renders real, selectable text with headings in order", async () => {
     registerResumeFonts(path.join(process.cwd(), "public", FONT_DIR))
     const snapshot = initialSnapshot({ full_name: "Sam Lee", email: "sam@example.com", phone: null, location: "Vancouver, BC", links: [] })
@@ -69,4 +72,52 @@ describe("classic-v1 PDF", () => {
       expect.arrayContaining(["mailto:sam@example.com", "https://www.linkedin.com/in/sam/", "https://demo.example.com/budget"]),
     )
   }, 30_000)
+
+  it("reads cleanly in every design and size", async () => {
+    registerResumeFonts(path.join(process.cwd(), "public", FONT_DIR))
+    const snapshot = initialSnapshot({ full_name: "Sam Lee", email: "sam@example.com", phone: null, location: "Vancouver, BC", links: [] })
+    snapshot.header.headline = "Product Designer"
+    snapshot.sections[0].blocks.push(customBlock("Designer who ships accessible products."))
+    snapshot.sections[1].entries.push({
+      ...customEntry(),
+      title: "Product Designer",
+      organization: "Acme",
+      location: "Remote",
+      description: "A payments company.",
+      dates: "Mar 2021 – Present",
+      blocks: [customBlock("Cut checkout drop-off by 18%")],
+    })
+    const skills = createSection("skills")
+    skills.blocks.push(customBlock("Design tools: Figma, FigJam"), customBlock("Research: Interviews"))
+    snapshot.sections[3] = skills
+
+    for (const design of DESIGN_IDS) {
+      for (const size of SIZE_IDS) {
+        const element = createElement(ResumeDocument, { snapshot: { ...snapshot, design, size }, title: "Test" }) as unknown as Parameters<typeof renderToBuffer>[0]
+        const { text: raw } = await extractText(await getDocumentProxy(new Uint8Array(await renderToBuffer(element))), { mergePages: true })
+        // Accent prints the name in capitals; ATS parsers read it either way.
+        const text = raw.replace("SAM LEE", "Sam Lee")
+        const where = `${design} ${size}`
+        // Headings stay whole words (wide letter-spacing extracts as "S U M M A R Y"), in reading order.
+        const order = ["Sam Lee", "SUMMARY", "EXPERIENCE", "Product Designer", "Acme", "Cut checkout drop-off by 18%", "SKILLS", "Design tools: Figma, FigJam", "Research: Interviews"]
+        let at = -1
+        for (const s of order) {
+          const i = text.indexOf(s, at + 1)
+          expect(i, `${where}: ${s}`).toBeGreaterThan(at)
+          at = i
+        }
+        expect(text, where).toContain("A payments company.")
+        expect(text, where).toContain("Remote")
+      }
+    }
+  }, 60_000)
+
+  it("prints labelled skills one group per line, and plain skills as a list", () => {
+    expect(skillLines([{ text: "Figma" }, { text: " Accessibility " }, { text: "" }])).toEqual([{ label: null, text: "Figma, Accessibility" }])
+    expect(skillLines([{ text: "Design tools: Figma, FigJam" }, { text: "Prototyping" }])).toEqual([
+      { label: "Design tools", text: "Figma, FigJam" },
+      { label: null, text: "Prototyping" },
+    ])
+    expect(skillLines([])).toEqual([])
+  })
 })

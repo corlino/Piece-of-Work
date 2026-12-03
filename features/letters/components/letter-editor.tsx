@@ -36,6 +36,7 @@ import { useProfile } from "@/features/resumes/api/resumes"
 import { HeaderFields } from "@/features/resumes/components/header-editor"
 import { headerFromProfile } from "@/features/resumes/lib/build"
 import { MAX_LINE, MAX_TEXT } from "@/features/resumes/lib/snapshot"
+import { DesignPicker } from "@/features/resumes/components/design-picker"
 import { isStandalone, shareFile } from "@/lib/share-file"
 import { useAutosave } from "@/lib/hooks/use-autosave"
 
@@ -327,6 +328,7 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
         </div>
 
         <div className={`min-w-0 lg:sticky lg:top-6 ${view === "preview" ? "" : "hidden lg:block"}`}>
+          <DesignPicker id="letter" design={draft.design} size={draft.size} onChange={(next) => setDraft((d) => ({ ...d, ...next }))} />
           <div
             tabIndex={0}
             role="region"

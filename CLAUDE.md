@@ -116,6 +116,14 @@ fixture suite). Each ends deployable.
   "Title – Demo" and certification links as "Title – Credential"
   (`titleLink` in `template/contact.ts`); other entry links keep the address
   on their own line. Only http(s) addresses become links.
+- Resumes and letters each store a `design` (classic, accent, modern, bar)
+  and a `size` (compact 9pt, standard 9.5pt, roomy 10.5pt) in the snapshot;
+  older snapshots read as classic/standard. `template/designs.ts` (`lookFor`)
+  holds every size and colour, read by the PDFs (`pdf-parts.tsx`) and the
+  previews (`components/preview-parts.tsx`). Keep designs one column of real
+  text, and heading letter-spacing under 1pt (wider extracts as
+  "S U M M A R Y"). Skills print as one list unless a skill is a labelled
+  group ("Design tools: Figma, FigJam"); then one group per line, label bold.
 - The live preview renders the same tokens in CSS points; its page breaks are
   approximate, and "View exact PDF" shows the real pages.
 - Tests that render PDFs need `// @vitest-environment node`.
@@ -176,7 +184,7 @@ fixture suite). Each ends deployable.
   then `npm run db:push:prod`. `scripts/import-export.mjs` loads an export
   into an empty project. Details: `docs/production.md`.
 - Manifesto (`features/letters`) follows the resume pattern: `cover_letters`
-  holds a validated draft (`lib/snapshot.ts`, template `letter-v1`) and
+  holds a validated draft (`lib/snapshot.ts`, template `letter-v1`, plus the resume designs) and
   `cover_letter_versions` immutable copies. The header has the resume's shape
   and is edited with the same fields (`HeaderFields`). The body is paragraph
   blocks with a role (opening, body, closing) that reorder with up/down

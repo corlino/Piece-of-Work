@@ -1,11 +1,12 @@
-import { Fragment } from "react"
-import { Document, Font, Link, Page, StyleSheet, Text, View } from "@react-pdf/renderer"
+import { Document, Font, Link, Page, Text, View } from "@react-pdf/renderer"
 
 import { printableSections } from "../lib/build"
 import type { ResumeEntry, ResumeSection, ResumeSnapshot, SectionType } from "../lib/snapshot"
 
-import { contactParts, displayUrl, entryHeading, entrySubtitle, safeHref, titleLink, type TextPart } from "./contact"
-import { COLOR, FONT, FONT_FILES, PAGE, SPACE } from "./tokens"
+import { displayUrl, entryHeading, entrySubtitle, safeHref, titleLink } from "./contact"
+import { lookFor, skillLines, type Look } from "./designs"
+import { PdfHeader, PdfHeading, pdfStyles } from "./pdf-parts"
+import { FONT, FONT_FILES } from "./tokens"
 
 let registeredFrom: string | null = null
 
@@ -21,145 +22,97 @@ export function registerResumeFonts(dir: string) {
   registeredFrom = dir
 }
 
-const s = StyleSheet.create({
-  page: {
-    paddingTop: PAGE.margin,
-    paddingBottom: PAGE.margin,
-    paddingHorizontal: PAGE.margin,
-    fontFamily: FONT.family,
-    fontSize: FONT.body,
-    lineHeight: FONT.lineHeight,
-    color: COLOR.text,
-    // No ligatures: an "ff" glyph extracts as "f" in some ATS parsers ("drop-of").
-    fontFeatureSettings: { liga: 0, clig: 0 },
-  },
-  name: { fontSize: FONT.name, fontWeight: 700, lineHeight: 1.1 },
-  headline: { fontSize: FONT.headline, marginTop: 2 },
-  contact: { fontSize: FONT.contact, color: COLOR.muted, marginTop: 4 },
-  header: { marginBottom: SPACE.afterHeader },
-  section: { marginTop: SPACE.beforeSection },
-  heading: {
-    fontSize: FONT.heading,
-    fontWeight: 700,
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-    borderBottomWidth: SPACE.ruleWidth,
-    borderBottomColor: COLOR.rule,
-    paddingBottom: 2,
-    marginBottom: SPACE.afterHeading,
-  },
-  entry: { marginBottom: SPACE.betweenEntries },
-  entryTop: { flexDirection: "row", justifyContent: "space-between", gap: 12 },
-  entryTitle: { fontSize: FONT.title, fontWeight: 600, flexShrink: 1 },
-  dates: { fontSize: FONT.small, flexShrink: 0 },
-  subtitle: { fontSize: FONT.small, fontStyle: "italic", color: COLOR.muted },
-  paragraph: { marginTop: 2 },
-  bullet: { flexDirection: "row", marginTop: SPACE.betweenBullets },
-  bulletMark: { width: SPACE.bulletIndent },
-  bulletText: { flex: 1 },
-  small: { fontSize: FONT.small, marginTop: 2 },
-  // Underlined so a reader can tell it's clickable, in the colour of the text around it.
-  link: { color: COLOR.text, textDecoration: "underline" },
-  contactLink: { color: COLOR.muted, textDecoration: "underline" },
-})
-
 export function ResumeDocument({ snapshot, title }: { snapshot: ResumeSnapshot; title: string }) {
-  const { header } = snapshot
-  const contact = contactParts(header)
+  const look = lookFor(snapshot.design, snapshot.size)
   return (
-    <Document title={title} author={header.name || undefined} creator="Piece of Work" producer="Piece of Work">
-      <Page size="A4" style={s.page}>
-        {(header.name || header.headline || contact.length > 0) && (
-          <View style={s.header}>
-            {header.name ? <Text style={s.name}>{header.name}</Text> : null}
-            {header.headline ? <Text style={s.headline}>{header.headline}</Text> : null}
-            {contact.length > 0 ? (
-              <Text style={s.contact}>
-                <Parts parts={contact} linkStyle={s.contactLink} />
-              </Text>
-            ) : null}
-          </View>
-        )}
-        {printableSections(snapshot).map((section) => (
-          <PdfSection key={section.id} section={section} />
+    <Document title={title} author={snapshot.header.name || undefined} creator="Piece of Work" producer="Piece of Work">
+      <Page size="A4" style={pdfStyles(look).page}>
+        <PdfHeader header={snapshot.header} look={look} rule={look.headerRule} after={look.headerRule ? look.space.beforeSection - 3 : look.space.afterHeader} />
+        {printableSections(snapshot).map((section, i) => (
+          <PdfSection key={section.id} section={section} look={look} first={i === 0} />
         ))}
       </Page>
     </Document>
   )
 }
 
-function PdfSection({ section }: { section: ResumeSection }) {
+function PdfSection({ section, look, first }: { section: ResumeSection; look: Look; first: boolean }) {
   return (
-    <View style={s.section}>
-      {/* Keep a heading with the start of its content. */}
-      <Text style={s.heading} minPresenceAhead={40}>
-        {section.title || " "}
-      </Text>
+    <View style={{ marginTop: first ? 0 : look.space.beforeSection }}>
+      <PdfHeading look={look}>{section.title || " "}</PdfHeading>
       {section.type === "skills" ? (
-        <Text>{section.blocks.map((b) => b.text.trim()).join(", ")}</Text>
+        skillLines(section.blocks).map((l, i) => (
+          <Text key={i} style={{ marginTop: i > 0 ? look.space.betweenBullets : 0 }}>
+            {l.label ? <Text style={{ fontWeight: 700, color: look.color.label }}>{l.label}: </Text> : null}
+            {l.text}
+          </Text>
+        ))
       ) : section.type === "summary" ? (
-        section.blocks.map((b) => (
-          <Text key={b.id} style={s.paragraph}>
+        section.blocks.map((b, i) => (
+          <Text key={b.id} style={{ marginTop: i > 0 ? 2 : 0 }}>
             {b.text}
           </Text>
         ))
       ) : section.type === "custom" ? (
-        section.blocks.map((b) => <Bullet key={b.id} text={b.text} />)
+        section.blocks.map((b) => <Bullet key={b.id} text={b.text} look={look} />)
       ) : (
-        section.entries.map((e) => <PdfEntry key={e.id} entry={e} type={section.type} />)
+        section.entries.map((e) => <PdfEntry key={e.id} entry={e} type={section.type} look={look} />)
       )}
     </View>
   )
 }
 
-/** Pieces joined by " | ", with the links clickable. */
-function Parts({ parts, linkStyle }: { parts: TextPart[]; linkStyle: { color: string; textDecoration: "underline" } }) {
-  return parts.map((p, i) => (
-    <Fragment key={i}>
-      {i > 0 ? "  |  " : null}
-      {p.href ? (
-        <Link src={p.href} style={linkStyle}>
-          {p.text}
-        </Link>
-      ) : (
-        p.text
-      )}
-    </Fragment>
-  ))
-}
-
-function PdfEntry({ entry, type }: { entry: ResumeEntry; type: SectionType }) {
+function PdfEntry({ entry, type, look }: { entry: ResumeEntry; type: SectionType; look: Look }) {
+  const c = look.color
   const heading = entryHeading(entry)
-  const subtitle = entrySubtitle(entry)
   const inline = titleLink(type, entry)
+  const org = entry.organization.trim()
+  const location = entry.location.trim()
+  const description = entry.description.trim()
+  const subtitle = look.orgInline ? "" : entrySubtitle(entry)
+  const link = { color: c.text, textDecoration: "underline" as const }
+  const small = { fontSize: look.font.small, marginTop: 2 }
   return (
-    <View style={s.entry}>
+    <View style={{ marginBottom: look.space.betweenEntries }}>
       <View wrap={false}>
-        <View style={s.entryTop}>
-          <Text style={s.entryTitle}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
+          <Text style={{ fontWeight: 700, flexShrink: 1 }}>
             {heading}
             {inline ? (
               <>
                 {heading ? " – " : null}
-                <Link src={inline.href} style={s.link}>
+                <Link src={inline.href} style={link}>
                   {inline.label}
                 </Link>
               </>
             ) : null}
+            {look.orgInline && org ? (
+              <>
+                {heading || inline ? <Text style={{ fontWeight: 400, color: c.muted }}>{"  |  "}</Text> : null}
+                <Text style={{ fontWeight: 400 }}>{org}</Text>
+              </>
+            ) : null}
           </Text>
-          {entry.dates ? <Text style={s.dates}>{entry.dates}</Text> : null}
+          {entry.dates ? <Text style={{ fontSize: look.font.small, fontWeight: 600, color: c.dates, flexShrink: 0 }}>{entry.dates}</Text> : null}
         </View>
-        {subtitle ? <Text style={s.subtitle}>{subtitle}</Text> : null}
+        {subtitle ? <Text style={{ fontSize: look.font.small, fontStyle: "italic", color: c.muted }}>{subtitle}</Text> : null}
+        {/* Inline designs: the description (often a line about the organisation) in italics, the location on the right. */}
+        {look.orgInline && (description || location) ? (
+          <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 12 }}>
+            <Text style={{ flex: 1, fontSize: look.font.small, fontStyle: "italic", color: c.muted }}>{description}</Text>
+            {location ? <Text style={{ fontSize: look.font.small, color: c.muted, flexShrink: 0 }}>{location}</Text> : null}
+          </View>
+        ) : null}
       </View>
-      {entry.description.trim() ? <Text style={s.paragraph}>{entry.description}</Text> : null}
+      {!look.orgInline && description ? <Text style={{ marginTop: 2 }}>{entry.description}</Text> : null}
       {entry.blocks.map((b) => (
-        <Bullet key={b.id} text={b.text} />
+        <Bullet key={b.id} text={b.text} look={look} />
       ))}
-      {entry.tools.trim() ? <Text style={s.small}>Tools: {entry.tools}</Text> : null}
+      {entry.tools.trim() ? <Text style={small}>Tools: {entry.tools}</Text> : null}
       {entry.link.trim() && !inline ? (
-        <Text style={s.small}>
+        <Text style={small}>
           {safeHref(entry.link) ? (
-            <Link src={safeHref(entry.link)!} style={s.link}>
+            <Link src={safeHref(entry.link)!} style={link}>
               {displayUrl(entry.link)}
             </Link>
           ) : (
@@ -171,11 +124,11 @@ function PdfEntry({ entry, type }: { entry: ResumeEntry; type: SectionType }) {
   )
 }
 
-function Bullet({ text }: { text: string }) {
+function Bullet({ text, look }: { text: string; look: Look }) {
   return (
-    <View style={s.bullet} wrap={false}>
-      <Text style={s.bulletMark}>•</Text>
-      <Text style={s.bulletText}>{text}</Text>
+    <View style={{ flexDirection: "row", marginTop: look.space.betweenBullets }} wrap={false}>
+      <Text style={{ width: look.space.bulletIndent, color: look.color.bullet }}>•</Text>
+      <Text style={{ flex: 1 }}>{text}</Text>
     </View>
   )
 }

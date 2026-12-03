@@ -84,8 +84,21 @@ export const headerSchema = z.object({
   links: z.array(z.object({ label: line, url: line })).max(6),
 })
 
+/** The PDF's look (style guide 8.3): every design is one column of real text, so all of them read cleanly in ATS. */
+export const DESIGN_IDS = ["classic", "accent", "modern", "bar"] as const
+export type DesignId = (typeof DESIGN_IDS)[number]
+/** Body text 9, 9.5 or 10.5 pt; spacing scales with it. */
+export const SIZE_IDS = ["compact", "standard", "roomy"] as const
+export type SizeId = (typeof SIZE_IDS)[number]
+
+/** Older drafts and versions have no design or size; they read as Classic, Standard. */
+export const designSchema = z.enum(DESIGN_IDS).default("classic")
+export const sizeSchema = z.enum(SIZE_IDS).default("standard")
+
 export const snapshotSchema = z.object({
   template: z.literal("classic-v1"),
+  design: designSchema,
+  size: sizeSchema,
   header: headerSchema,
   sections: z.array(sectionSchema).max(30),
 })
@@ -120,7 +133,7 @@ export const SECTION_LABEL: Record<SectionType, string> = {
 export const EMPTY_HEADER: ResumeHeader = { name: "", headline: "", email: "", phone: "", location: "", links: [] }
 
 export function emptySnapshot(): ResumeSnapshot {
-  return { template: "classic-v1", header: { ...EMPTY_HEADER, links: [] }, sections: [] }
+  return { template: "classic-v1", design: "classic", size: "standard", header: { ...EMPTY_HEADER, links: [] }, sections: [] }
 }
 
 /**
