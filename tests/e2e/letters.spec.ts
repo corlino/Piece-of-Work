@@ -59,11 +59,11 @@ test("the letter critique route refuses signed-out requests", async ({ browser }
 })
 
 /**
- * Manifesto: write a cover letter for a job, save a version, export the
+ * Manifestos: write a cover letter for a job, save a version, export the
  * PDF, copy the text and delete it. Seeds its job through the API and
  * deletes everything it created afterwards.
  */
-test.describe("Manifesto", () => {
+test.describe("Manifestos", () => {
   test.skip(!process.env.E2E_PASSWORD, "E2E_PASSWORD not set")
 
   const names = { jobTitles: [] as string[], letterTitles: [] as string[], entryTitles: [] as string[], skillNames: [] as string[] }
@@ -163,7 +163,7 @@ test.describe("Manifesto", () => {
 
     // Delete it from the list.
     await page.goto("/letters")
-    await expect(page.getByRole("heading", { level: 1, name: "Manifesto" })).toBeVisible()
+    await expect(page.getByRole("heading", { level: 1, name: "Manifestos" })).toBeVisible()
     await expectAccessible(page)
     await page.getByRole("button", { name: `Delete ${letterTitle}` }).click()
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete letter" }).click()

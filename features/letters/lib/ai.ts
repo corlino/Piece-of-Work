@@ -12,7 +12,7 @@ import { paragraph } from "./build"
 import { PARAGRAPH_ROLES, type LetterParagraph } from "./snapshot"
 
 /**
- * Manifesto's AI draft (PRD 8), the parts shared by the browser and the
+ * The Manifestos AI draft (PRD 8), the parts shared by the browser and the
  * server: what the person picks, the text the model reads, the shapes it
  * answers in and the grounding checks on its answer.
  */

@@ -9,7 +9,7 @@ import { printableParagraphs, wordCount } from "./build"
 import { ROLE_LABEL, type LetterSnapshot } from "./snapshot"
 
 /**
- * Manifesto's letter critique (PRD 8), modelled on the resume critique
+ * The Manifestos letter critique (PRD 8), modelled on the resume critique
  * (TAD 6.3): Requirements Addressed and Keyword Alignment are counted in
  * code; the other five come from fixed rubric criteria the model rates 0 to
  * 4 with evidence, and the server turns ratings into scores.

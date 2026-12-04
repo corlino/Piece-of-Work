@@ -21,7 +21,7 @@ export type RewriteInput = { request: string; suggestion?: string; sources?: str
 export type RewriteOutcome = { ok: true; text: string; undo: () => void } | { ok: false; error: string }
 export type RewriteWith = (paragraphId: string, input: RewriteInput) => Promise<RewriteOutcome>
 
-/** Manifesto's letter critique (PRD 8): scores a saved version against the job's analysis. */
+/** The Manifestos letter critique (PRD 8): scores a saved version against the job's analysis. */
 export function LetterCritiquePanel({
   letter,
   draft,

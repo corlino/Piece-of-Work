@@ -38,7 +38,7 @@ export function LettersPage() {
   return (
     <div className="flex flex-col gap-8">
       <PageHeader
-        title="Manifesto"
+        title="Manifestos"
         description="Letters written for each job, with the same header as your letters. Export a PDF or copy the text into a form."
         actions={letters.data && letters.data.length > 0 ? newButton : undefined}
       />

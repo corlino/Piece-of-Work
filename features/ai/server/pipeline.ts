@@ -104,7 +104,7 @@ export function readAnalysis(row: { id: string; job_id: string | null; provider:
   return parsed.success ? { ...row, result: parsed.data } : null
 }
 
-/** What an analysis is for: a resume, or a cover letter (Manifesto). */
+/** What an analysis is for: a resume, or a cover letter (Manifestos). */
 export type AnalyzeTarget = { kind: "resume"; id: string } | { kind: "letter"; id: string }
 
 type LoadedTarget = {

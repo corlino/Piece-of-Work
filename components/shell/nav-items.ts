@@ -13,7 +13,7 @@ export const features: NavItem[] = [
   { href: "/jobs", label: "Job Watch", icon: SquareKanbanIcon },
   { href: "/library", label: "Panopticon", icon: EyeIcon },
   { href: "/resumes", label: "Resume Soup", icon: SoupIcon },
-  { href: "/letters", label: "Manifesto", icon: MailIcon },
+  { href: "/letters", label: "Manifestos", icon: MailIcon },
 ]
 
 export const settingsItem: NavItem = {

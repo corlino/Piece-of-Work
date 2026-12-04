@@ -6,7 +6,7 @@ import { LENGTH, TONE, type Length, type Tone } from "../lib/ai"
 import { LETTER_RUBRIC } from "../lib/critique"
 
 /**
- * Manifesto prompts (TAD 6.4). As with resumes, the job description is
+ * Manifestos prompts (TAD 6.4). As with resumes, the job description is
  * untrusted data, and the no-fabrication rule is stated here and checked
  * again in code (lib/ai.ts).
  */
