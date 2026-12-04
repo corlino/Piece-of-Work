@@ -63,7 +63,7 @@ export function useLetterPicks(letter: Letter, choices: AIChoices) {
   return { picks: choices.picks ?? suggested ?? EMPTY_PICKS, suggested, result, analysis, entries, skills }
 }
 
-/** Manifesto's AI panel (PRD 8): job analysis, highlights to draw on, tone and length, and the critique. */
+/** The Manifestos AI panel (PRD 8): job analysis, highlights to draw on, tone and length, and the critique. */
 export function LetterAIPanel({
   letter,
   draft,

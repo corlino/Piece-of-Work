@@ -4,7 +4,7 @@
 
 Personal job-search platform with four features: **Job Watch** (Kanban job
 board), **Panopticon** (the master library), **Resume Soup** (resume builder +
-AI assist) and **Manifesto** (cover letters + AI assist). Single
+AI assist) and **Manifestos** (cover letters + AI assist). Single
 user, $0 running cost. The PRD predates the names: its "Master Library" is
 Panopticon, which the PRD files under Resume Soup.
 
@@ -49,8 +49,8 @@ fixture suite). Each ends deployable.
   the top bar.
 - Page headers have no small label above them. A feature's main page is
   headed with the feature's name (Job Watch, Panopticon, Resume Soup,
-  Manifesto); pages for one item are headed with its title.
-- Manifesto was called Better Letter; its code lives in `features/letters`
+  Manifestos); pages for one item are headed with its title.
+- Manifestos was called Manifesto, and before that Better Letter; its code lives in `features/letters`
   and its pages under `/letters`.
 - Phones: small buttons (`sm`, `icon-sm`) grow to 40px below `md`; page
   descriptions are hidden below `sm`; dialogs scroll within the screen; the
@@ -183,7 +183,7 @@ fixture suite). Each ends deployable.
   Production scope uses it, Preview and local use dev. Migrations go to dev,
   then `npm run db:push:prod`. `scripts/import-export.mjs` loads an export
   into an empty project. Details: `docs/production.md`.
-- Manifesto (`features/letters`) follows the resume pattern: `cover_letters`
+- Manifestos (`features/letters`) follows the resume pattern: `cover_letters`
   holds a validated draft (`lib/snapshot.ts`, template `letter-v1`, plus the resume designs) and
   `cover_letter_versions` immutable copies. The header has the resume's shape
   and is edited with the same fields (`HeaderFields`). The body is paragraph
@@ -192,7 +192,7 @@ fixture suite). Each ends deployable.
   ids) for the AI draft. PDF at `app/api/letters/[id]/pdf`, same font and
   tokens as resumes; "Copy text" copies the whole letter or the greeting to
   the signature (for a form's text box).
-- Manifesto AI draft: the letter reuses the job description analysis
+- Manifestos AI draft: the letter reuses the job description analysis
   (`analyze()` takes a resume or letter target; `cover_letters.analysis_id`),
   so a job already analysed for a resume costs no call. Highlights are
   pre-ticked in code (`suggestPicks` in `features/letters/lib/ai.ts`: keyword
@@ -202,7 +202,7 @@ fixture suite). Each ends deployable.
   you send it" warnings rather than removed. Drafts and rewrites aren't saved
   by the server: the editor puts them in the draft, which autosaves, and a
   paragraph rewrite can be undone from its toast. Writing uses temperature 0.6.
-- Manifesto letter critique: `cover_letter_critiques` (its own table, since
+- Manifestos letter critique: `cover_letter_critiques` (its own table, since
   `ai_critiques` needs a resume version) scores a saved letter version.
   "Save version and critique" saves first. Requirements Addressed and Keyword
   Alignment are counted in code; Fit to the Job, Evidence, Opening and
