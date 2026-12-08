@@ -113,6 +113,7 @@ describe("extraction", () => {
           { term: "user experience", relevance: "essential" },
           { term: "Figma", relevance: "essential" },
         ],
+        company: ["Makes design tools for teams", " Makes design tools for teams ", ""],
       },
       createMatcher(DEFAULT_SYNONYMS),
     )
@@ -126,6 +127,13 @@ describe("extraction", () => {
       { term: "user experience", relevance: "essential" },
       { term: "Figma", relevance: "essential" },
     ])
+    expect(out.company).toEqual([{ id: "C1", text: "Makes design tools for teams" }])
+  })
+
+  it("reads an About section in the fake extraction", () => {
+    const out = fakeExtraction(["Designer", "About us", "We make budgeting apps for families.", "Requirements:", "- Figma"].join("\n"))
+    expect(out.company).toEqual(["We make budgeting apps for families."])
+    expect(out.essential).toEqual(["Figma"])
   })
 })
 
@@ -269,6 +277,7 @@ describe("scoring", () => {
         preferred: [],
         responsibilities: [],
         keywords: [{ term: "user research", relevance: "essential" }],
+        company: [],
       },
       createMatcher([]),
     )

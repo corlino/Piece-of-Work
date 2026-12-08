@@ -60,6 +60,7 @@ export const LETTER_RUBRIC: Record<LetterRubricCategory, { key: string; label: s
     { key: "jf_priorities", label: "The letter speaks to the job's main priorities" },
     { key: "jf_specific", label: "It is written for this role and company, not a generic letter" },
     { key: "jf_reason", label: "It gives a clear reason this person fits" },
+    { key: "jf_company", label: "It shows real knowledge of the company and connects it to the person" },
   ],
   evidence: [
     { key: "ev_examples", label: "Claims are backed by specific examples from the person's experience" },

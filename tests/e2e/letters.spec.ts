@@ -98,7 +98,7 @@ test.describe("Manifestos", () => {
     await expect(page.getByRole("heading", { level: 1, name: letterTitle })).toBeVisible()
 
     // The job's company is the recipient; write the letter.
-    await expect(page.getByLabel("Company")).toHaveValue("Playwright Inc")
+    await expect(page.getByLabel("Company", { exact: true })).toHaveValue("Playwright Inc")
     await page.getByLabel("Name", { exact: true }).fill("Test Person")
     await page.getByLabel("Signature").fill("Test Person")
     await page.getByLabel("Their name").fill("Sam Rivera")
@@ -192,6 +192,8 @@ test.describe("Manifestos", () => {
     const description = [
       `Senior Product Designer ${id}`,
       "",
+      "About us",
+      "Playwright Inc makes testing tools for web teams.",
       "Requirements:",
       "- User research experience with real customers",
       "- Usability testing and prototyping",
@@ -232,6 +234,12 @@ test.describe("Manifestos", () => {
     // The seeded points match the job's keywords, so they start ticked.
     const highlights = page.getByRole("region", { name: "Highlights" })
     await expect(highlights.getByLabel(point)).toBeChecked()
+
+    // Company research: the posting's About line starts ticked, and the person adds their own reasons.
+    const research = page.getByRole("region", { name: "Why this company" })
+    await expect(research.getByLabel("Playwright Inc makes testing tools for web teams.")).toBeChecked()
+    await research.getByLabel("What you know or like about Playwright Inc").fill("I run their tests every day.")
+    await expect(research.getByText("1 fact · your notes")).toBeVisible()
     await expectAccessible(page)
 
     // Write from exactly the seeded content.
@@ -248,6 +256,7 @@ test.describe("Manifestos", () => {
     await page.getByRole("button", { name: "Edit", exact: true }).click()
     await expect(page.getByLabel(/^Paragraph \d text$/)).toHaveCount(3)
     await expect(page.getByLabel("Paragraph 1 text")).toHaveValue(new RegExp(`Senior Product Designer ${id} role at Playwright Inc`))
+    await expect(page.getByLabel("Paragraph 1 text")).toHaveValue(/What draws me: Playwright Inc makes testing tools for web teams\./)
     const written = (await page.getByLabel(/^Paragraph \d text$/).evaluateAll((els) => els.map((e) => (e as HTMLTextAreaElement).value))).join("\n")
     expect(written).toContain(point)
     expect(written).toContain(other)
@@ -303,6 +312,15 @@ test.describe("Manifestos", () => {
     expect(text).toContain("role at Playwright Inc")
     if (isMobile) await page.getByRole("button", { name: "Preview", exact: true }).click()
     await expect(page.getByRole("article", { name: "Letter preview" })).toContainText("role at Playwright Inc")
+
+    // A second letter for the same job starts with the same company research.
+    await page.goto(`/letters/new?jobId=${jobId}`)
+    await page.getByRole("button", { name: "Create letter" }).click()
+    await page.waitForURL((u) => /\/letters\/[0-9a-f-]{36}$/.test(u.pathname) && !u.pathname.endsWith(letterId))
+    await page.getByRole("button", { name: "AI draft", exact: true }).click()
+    await expect(page.getByRole("region", { name: "Why this company" }).getByLabel("What you know or like about Playwright Inc")).toHaveValue(
+      "I run their tests every day.",
+    )
   })
 
   test("in the Home Screen app, Download PDF opens the share sheet with the file", async ({ page }, info) => {

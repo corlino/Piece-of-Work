@@ -13,13 +13,14 @@ import {
   letterDraftOutput,
   paragraphOutput,
   pickedContext,
+  researchText,
   type Length,
   type Picks,
   type Tone,
 } from "../lib/ai"
 import { printableParagraphs } from "../lib/build"
 import { fakeLetterDraft, fakeParagraph } from "../lib/fake"
-import { readLetter, ROLE_LABEL, type LetterParagraph, type LetterSnapshot } from "../lib/snapshot"
+import { EMPTY_RESEARCH, readLetter, ROLE_LABEL, type LetterParagraph, type LetterResearch, type LetterSnapshot } from "../lib/snapshot"
 import { draftInstructions, draftPrompt, rewriteInstructions, rewritePrompt } from "./prompts"
 
 type Supabase = SupabaseClient<Database>
@@ -62,7 +63,20 @@ const companyOf = (draft: LetterSnapshot | null, job: { company: string } | null
  */
 export async function draftLetter(
   supabase: Supabase,
-  { letterId, picks, tone, length }: { letterId: string; picks: Picks; tone: Tone; length: Length },
+  {
+    letterId,
+    picks,
+    tone,
+    length,
+    research,
+  }: {
+    letterId: string
+    picks: Picks
+    tone: Tone
+    length: Length
+    /** Sent by the editor, which may not have autosaved the latest typing yet. */
+    research?: LetterResearch
+  },
 ): Promise<{ paragraphs: LetterParagraph[]; warnings: string[]; dropped: number; notices: Notice[] }> {
   const { letter, analysis, stored } = await loadLetter(supabase, letterId)
   const context = await highlights(supabase, picks)
@@ -70,15 +84,17 @@ export async function draftLetter(
 
   const { extraction, jobDescription } = analysis.result
   const company = companyOf(stored, letter.jobs)
+  const companyResearch = researchText(research ?? stored?.research ?? EMPTY_RESEARCH, extraction)
   const res = await callAI({
     supabase,
     schema: letterDraftOutput,
     instructions: draftInstructions(tone, length),
-    prompt: draftPrompt({ extraction, company, highlights: context.text, jobDescription }),
-    fake: () => fakeLetterDraft(context, extraction.role, company, length),
+    prompt: draftPrompt({ extraction, company, highlights: context.text, jobDescription, research: companyResearch }),
+    fake: () => fakeLetterDraft(context, extraction.role, company, length, companyResearch),
     temperature: WRITING_TEMPERATURE,
   })
-  const checked = checkDraft(res.output, context, `${jobDescription}\n${company}\n${extraction.role}`)
+  // Numbers from the company research (its size, its customers) are allowed too.
+  const checked = checkDraft(res.output, context, `${jobDescription}\n${company}\n${extraction.role}\n${companyResearch}`)
   if (checked.paragraphs.length === 0) throw new PipelineError(502, "The AI didn't write any paragraphs. Try again.", "invalid_output")
   return { ...checked, notices: [{ provider: res.provider, switched: res.switched }] }
 }
@@ -123,6 +139,7 @@ export async function rewriteParagraph(
 
   const { extraction, jobDescription } = analysis.result
   const company = companyOf(draft, letter.jobs)
+  const companyResearch = researchText(draft.research, extraction)
   const others = printableParagraphs(draft)
   const letterText = draft.paragraphs
     .map((p, i) => (p.id === paragraphId ? `[${i + 1}] (to rewrite)` : p.text.trim() ? `[${i + 1}] ${p.text.trim()}` : ""))
@@ -136,6 +153,7 @@ export async function rewriteParagraph(
       extraction,
       company,
       highlights: context.text,
+      research: companyResearch,
       letter: letterText || "(no other paragraphs yet)",
       number: index + 1,
       role: ROLE_LABEL[target.role].toLowerCase(),
@@ -147,7 +165,7 @@ export async function rewriteParagraph(
     temperature: WRITING_TEMPERATURE,
   })
   // Facts already in the letter (typed by the person) may stay.
-  const allowed = [jobDescription, company, extraction.role, request, ...others.map((p) => p.text)].join("\n")
+  const allowed = [jobDescription, company, extraction.role, companyResearch, request, ...others.map((p) => p.text)].join("\n")
   const checked = checkParagraph(res.output, context, allowed)
   if (!checked.text) throw new PipelineError(502, "The AI didn't write anything. Try again.", "invalid_output")
   return {

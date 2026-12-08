@@ -202,6 +202,15 @@ fixture suite). Each ends deployable.
   you send it" warnings rather than removed. Drafts and rewrites aren't saved
   by the server: the editor puts them in the draft, which autosaves, and a
   paragraph rewrite can be undone from its toast. Writing uses temperature 0.6.
+- Company research ("Why this company"): the extraction also lists what the
+  posting says about the company (`extraction.company`, C1…; missing on
+  analyses made before `PROMPT_VERSION` v2, which offer "Analyze again"). The
+  letter snapshot keeps `research` {facts, angle}: `facts` null means the
+  posting's first three. `researchText()` becomes the `<company_research>`
+  block in draft, rewrite and critique prompts; the model may say things about
+  the company only from it or the job description, and its numbers are
+  allowed by the checks. The critique rates `jf_company`. A new letter for a
+  job copies `research` from that job's latest letter.
 - Manifestos letter critique: `cover_letter_critiques` (its own table, since
   `ai_critiques` needs a resume version) scores a saved letter version.
   "Save version and critique" saves first. Requirements Addressed and Keyword

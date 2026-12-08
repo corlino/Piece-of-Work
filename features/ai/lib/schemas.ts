@@ -32,6 +32,9 @@ export const extractionOutput = z.object({
       }),
     )
     .describe("Technical and industry terms, tools, action verbs and soft skills"),
+  company: z
+    .array(z.string())
+    .describe("What the posting says about the company itself (product, mission, customers, scale, values), one short fact per item; empty if it says nothing"),
 })
 export type ExtractionOutput = z.infer<typeof extractionOutput>
 
@@ -51,6 +54,8 @@ export const extractionSchema = z.object({
   preferred: z.array(requirementSchema),
   responsibilities: z.array(requirementSchema),
   keywords: z.array(keywordSchema),
+  /** C1… facts about the company from the posting. Missing on analyses made before they were extracted. */
+  company: z.array(requirementSchema).optional(),
 })
 export type Extraction = z.infer<typeof extractionSchema>
 

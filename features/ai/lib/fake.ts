@@ -29,15 +29,19 @@ const VOCABULARY = [
 
 export function fakeExtraction(jobDescription: string): ExtractionOutput {
   const lines = jobDescription.split(/\r?\n/).map((l) => l.trim())
-  const out: ExtractionOutput = { role: lines.find(Boolean) ?? "Role", essential: [], preferred: [], responsibilities: [], keywords: [] }
-  let bucket: "essential" | "preferred" | "responsibilities" | null = null
+  const out: ExtractionOutput = { role: lines.find(Boolean) ?? "Role", essential: [], preferred: [], responsibilities: [], keywords: [], company: [] }
+  let bucket: "essential" | "preferred" | "responsibilities" | "company" | null = null
   for (const line of lines) {
     if (!line) continue
     const lower = line.toLowerCase()
-    if (!/^[-*•]/.test(line)) {
-      if (/nice|prefer|bonus/.test(lower)) bucket = "preferred"
+    const bullet = /^[-*•]/.test(line)
+    if (!bullet) {
+      if (/^(about|who we are|our mission)\b/.test(lower)) bucket = "company"
+      else if (/nice|prefer|bonus/.test(lower)) bucket = "preferred"
       else if (/require|must|qualif/.test(lower)) bucket = "essential"
       else if (/you will|responsib|duties/.test(lower)) bucket = "responsibilities"
+      // An About section is usually prose, not bullets.
+      else if (bucket === "company") out.company.push(line)
       continue
     }
     if (bucket) out[bucket].push(line.replace(/^[-*•]\s*/, ""))

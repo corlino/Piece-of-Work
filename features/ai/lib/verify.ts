@@ -46,6 +46,7 @@ export function normalizeExtraction(output: ExtractionOutput, matcher: Matcher):
       output.keywords.map((k) => ({ term: clean(k.term).slice(0, 60), relevance: k.relevance })).filter((k) => k.term),
       matcher,
     ).slice(0, 40),
+    company: list(output.company ?? [], 8, "C"),
   }
 }
 

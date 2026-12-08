@@ -9,7 +9,7 @@ import { claim, loadLibrary, loadSynonyms, PipelineError, readAnalysis, type Not
 import { libraryItemsInOrder } from "@/features/resumes/lib/build"
 import type { Database, Json } from "@/lib/supabase/database.types"
 
-import { pickedContext } from "../lib/ai"
+import { pickedContext, researchText } from "../lib/ai"
 import { buildLetterCritique, letterContext, letterCritiqueOutput, type LetterCritiqueResult } from "../lib/critique"
 import { fakeLetterCritique } from "../lib/fake"
 import { readLetter } from "../lib/snapshot"
@@ -62,12 +62,13 @@ export async function critiqueLetter(
   })
   const { extraction, jobDescription } = analysis.result
   const company = letter.recipient.company.trim() || letterRow.jobs?.company || ""
+  const research = researchText(letter.research, extraction)
 
   const res = await callAI({
     supabase,
     schema: letterCritiqueOutput,
     instructions: LETTER_CRITIQUE_INSTRUCTIONS,
-    prompt: letterCritiquePrompt({ extraction, company, letter: context.text, library: library.text }),
+    prompt: letterCritiquePrompt({ extraction, company, letter: context.text, library: library.text, research }),
     fake: () => fakeLetterCritique(extraction, context, library.sources),
   })
   const h = letter.header
@@ -80,7 +81,7 @@ export async function critiqueLetter(
     versionNo,
     library: library.sources,
     libraryIds: library.ids,
-    allowedText: [jobDescription, company, extraction.role, letter.date, h.phone, h.location, ...h.links.map((l) => l.url)].join("\n"),
+    allowedText: [jobDescription, company, extraction.role, research, letter.date, h.phone, h.location, ...h.links.map((l) => l.url)].join("\n"),
   })
 
   const { data, error } = await supabase

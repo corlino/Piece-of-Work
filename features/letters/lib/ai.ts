@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 import { tokens, type Matcher } from "@/features/ai/lib/match"
-import type { AnalysisResult } from "@/features/ai/lib/schemas"
+import type { AnalysisResult, Extraction } from "@/features/ai/lib/schemas"
 import { newNumbers, replaceIds } from "@/features/ai/lib/verify"
 import { CATEGORY } from "@/features/library/lib/categories"
 import type { LibraryEntry, Skill } from "@/features/library/lib/types"
@@ -9,7 +9,7 @@ import { entryFields, libraryItemsInOrder } from "@/features/resumes/lib/build"
 import { MAX_TEXT } from "@/features/resumes/lib/snapshot"
 
 import { paragraph } from "./build"
-import { PARAGRAPH_ROLES, type LetterParagraph } from "./snapshot"
+import { PARAGRAPH_ROLES, type LetterParagraph, type LetterResearch } from "./snapshot"
 
 /**
  * The Manifestos AI draft (PRD 8), the parts shared by the browser and the
@@ -116,6 +116,30 @@ export function suggestPicks(result: AnalysisResult, entries: LibraryEntry[], sk
   // Entries give the model context (role, employer) for the points under them.
   const entryIds = [...new Set([...perEntry.keys(), ...[...recommendedEntries].filter((id) => entries.some((e) => e.id === id))])].slice(0, 6)
   return { entryIds, itemIds, skillIds }
+}
+
+// ---------------------------------------------------------------------------
+// Company research
+// ---------------------------------------------------------------------------
+
+/** How many of the posting's company facts start ticked. */
+const SUGGESTED_FACTS = 3
+
+/** The company facts the posting gave, from the job analysis. */
+export const postingFacts = (extraction: Extraction | undefined): string[] => (extraction?.company ?? []).map((c) => c.text)
+
+/** The facts the draft uses: the person's ticks, or the posting's first few until they change one. */
+export function researchFacts(research: LetterResearch, extraction: Extraction | undefined): string[] {
+  return research.facts ?? postingFacts(extraction).slice(0, SUGGESTED_FACTS)
+}
+
+/** The <company_research> block: ticked facts, then the person's own reasons. Empty when there's nothing. */
+export function researchText(research: LetterResearch, extraction: Extraction | undefined): string {
+  const facts = researchFacts(research, extraction).map((f) => `- ${flat(f, 300)}`)
+  const angle = research.angle.trim()
+  return [facts.length ? `Facts about the company:\n${facts.join("\n")}` : "", angle ? `In the person's own words:\n${angle}` : ""]
+    .filter(Boolean)
+    .join("\n\n")
 }
 
 // ---------------------------------------------------------------------------

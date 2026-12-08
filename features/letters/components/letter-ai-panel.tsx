@@ -33,8 +33,21 @@ import { entryFields, libraryItemsInOrder } from "@/features/resumes/lib/build"
 
 import { useAnalyzeLetter, useDraftLetter } from "../api/ai"
 import type { Letter } from "../api/letters"
-import { countPicks, EMPTY_PICKS, LENGTH, LENGTHS, suggestPicks, TONE, TONES, type Length, type Picks, type Tone } from "../lib/ai"
-import type { LetterParagraph, LetterSnapshot } from "../lib/snapshot"
+import {
+  countPicks,
+  EMPTY_PICKS,
+  LENGTH,
+  LENGTHS,
+  postingFacts,
+  researchFacts,
+  suggestPicks,
+  TONE,
+  TONES,
+  type Length,
+  type Picks,
+  type Tone,
+} from "../lib/ai"
+import type { LetterParagraph, LetterResearch, LetterSnapshot } from "../lib/snapshot"
 import { LetterCritiquePanel, type RewriteWith, type SaveForCritique } from "./letter-critique-panel"
 
 const checkbox = "mt-0.5 size-5 shrink-0 accent-pow-red"
@@ -70,6 +83,7 @@ export function LetterAIPanel({
   choices,
   setChoices,
   onDraft,
+  onResearch,
   saveVersion,
   onRewrite,
 }: {
@@ -78,6 +92,8 @@ export function LetterAIPanel({
   choices: AIChoices
   setChoices: (fn: (c: AIChoices) => AIChoices) => void
   onDraft: (paragraphs: LetterParagraph[]) => void
+  /** Company research is part of the letter, so it autosaves with it. */
+  onResearch: (research: LetterResearch) => void
   saveVersion: SaveForCritique
   /** Set once the job is analyzed. */
   onRewrite?: RewriteWith
@@ -98,7 +114,7 @@ export function LetterAIPanel({
     setError(null)
     setWarnings([])
     try {
-      const res = await write.mutateAsync({ picks, tone: choices.tone, length: choices.length })
+      const res = await write.mutateAsync({ picks, tone: choices.tone, length: choices.length, research: draft.research })
       announceSwitch(res.notices)
       onDraft(res.paragraphs)
       setWarnings(res.warnings)
@@ -141,6 +157,8 @@ export function LetterAIPanel({
         )}
       </Panel>
 
+      <CompanyResearch result={result} research={draft.research} company={draft.recipient.company.trim() || letter.jobs?.company || ""} onChange={onResearch} />
+
       <Panel id="ai-draft-heading" title="Write the draft">
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
@@ -165,8 +183,9 @@ export function LetterAIPanel({
           </div>
         </div>
         <p className="text-xs font-semibold text-pow-dark-grey">
-          Writes from the ticked highlights only, and flags any number that isn&apos;t in your library. Sends the job
-          description and those highlights (never your contact details) to the AI provider.
+          Writes from the ticked highlights and your company research only, and flags any number that isn&apos;t in
+          them. Sends the job description, those highlights and the research (never your contact details) to the AI
+          provider.
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -249,6 +268,8 @@ function JobPanel({
   const pasted = typed ?? result?.jobDescription ?? ""
   const description = usesJob ? jobDescription : pasted.trim()
   const changed = Boolean(result && description && result.jobDescription !== normalizeJobDescription(description))
+  // Analyses from before company facts were read can be run again to find them.
+  const older = Boolean(result && result.extraction.company === undefined)
 
   async function run() {
     setError(null)
@@ -295,10 +316,10 @@ function JobPanel({
           </p>
         </div>
       )}
-      {(!result || changed) && (
+      {(!result || changed || older) && (
         <div className="flex flex-wrap items-center gap-2">
           <Button disabled={analyze.isPending || unavailable || description.length === 0} onClick={() => void run()}>
-            <SparklesIcon aria-hidden /> {result ? "Analyze the new description" : "Analyze job description"}
+            <SparklesIcon aria-hidden /> {!result ? "Analyze job description" : changed ? "Analyze the new description" : "Analyze again for company facts"}
           </Button>
           {analyze.isPending && <Busy label="Analyzing… this can take up to a minute." />}
         </div>
@@ -338,6 +359,89 @@ function JobPanel({
           )}
         </div>
       ) : null}
+    </Panel>
+  )
+}
+
+/** "Why this company": facts from the posting to tick, and the person's own reasons (PRD 8). */
+function CompanyResearch({
+  result,
+  research,
+  company,
+  onChange,
+}: {
+  result: AnalysisResult | undefined
+  research: LetterResearch
+  company: string
+  onChange: (research: LetterResearch) => void
+}) {
+  const angleId = useId()
+  const extraction = result?.extraction
+  const ticked = researchFacts(research, extraction)
+  // The posting's facts, plus any ticked ones carried over from another letter that it no longer lists.
+  const facts = [...new Set([...postingFacts(extraction), ...ticked])]
+  const name = company || "this company"
+  const empty = ticked.length === 0 && !research.angle.trim()
+
+  return (
+    <Panel
+      id="ai-company-heading"
+      title="Why this company"
+      aside={
+        <span className="text-sm font-bold text-pow-dark-grey">
+          {plural(ticked.length, "fact")}
+          {research.angle.trim() ? " · your notes" : ""}
+        </span>
+      }
+    >
+      <p className="text-sm font-medium text-pow-dark-grey">
+        Recruiters look for signs you know {name}. The draft ties one of these to your experience, and says nothing about
+        the company that isn&apos;t here or in the posting.
+      </p>
+      {!result ? (
+        <p className="text-sm font-bold">Analyze the job description to find what the posting says about {name}.</p>
+      ) : extraction?.company === undefined && facts.length === 0 ? (
+        <p className="text-sm font-bold">This analysis is older. Analyze again (above) to find what the posting says about {name}.</p>
+      ) : facts.length === 0 ? (
+        <p className="text-sm font-semibold text-pow-muted">The posting doesn&apos;t say much about {name}, so add what you know below.</p>
+      ) : (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-1 text-sm font-bold">From the posting</legend>
+          {facts.map((fact) => (
+            <label key={fact} className="flex items-start gap-3 text-sm font-medium">
+              <input
+                type="checkbox"
+                className={checkbox}
+                checked={ticked.includes(fact)}
+                onChange={() => onChange({ ...research, facts: toggle(ticked, fact) })}
+              />
+              {fact}
+            </label>
+          ))}
+          {research.facts !== null && postingFacts(extraction).length > 0 && (
+            <Button size="sm" variant="outline" className="self-start" onClick={() => onChange({ ...research, facts: null })}>
+              <RotateCcwIcon aria-hidden /> Use suggestions
+            </Button>
+          )}
+        </fieldset>
+      )}
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={angleId}>What you know or like about {name}</Label>
+        <Textarea
+          id={angleId}
+          value={research.angle}
+          rows={4}
+          maxLength={1_500}
+          aria-describedby={`${angleId}-hint`}
+          onChange={(e) => onChange({ ...research, angle: e.target.value })}
+          placeholder="I use their product every day and… · Their recent launch of… · I met their design lead at…"
+        />
+        <p id={`${angleId}-hint`} className="text-xs font-semibold text-pow-muted">
+          Your own research and reasons: a product you use, something they launched, their mission, someone you met. Only
+          what&apos;s true: the draft repeats it. Saved with this letter, and copied to your next letter for the same job.
+        </p>
+      </div>
+      {result && empty && <p className="text-sm font-bold">With nothing here, the draft won&apos;t say why {name}.</p>}
     </Panel>
   )
 }

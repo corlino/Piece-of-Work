@@ -19,14 +19,19 @@ function lines(context: PickedContext) {
 
 const sentence = (text: string) => text.trim().replace(/[.;:]+$/, "")
 
-export function fakeLetterDraft(context: PickedContext, role: string, company: string, length: Length): LetterDraftOutput {
+export function fakeLetterDraft(context: PickedContext, role: string, company: string, length: Length, research = ""): LetterDraftOutput {
   const { items, skills } = lines(context)
   const at = company ? ` at ${company}` : ""
   const lead = items[0]
+  // The first line of the research that isn't a heading: a ticked fact or the person's own words.
+  const known = research
+    .split("\n")
+    .map((l) => l.replace(/^- /, "").trim())
+    .find((l) => l && !l.endsWith(":"))
   const paragraphs: LetterDraftOutput["paragraphs"] = [
     {
       role: "opening",
-      text: `I'd like to apply for the ${role} role${at}. ${lead ? `Most relevant: ${sentence(lead[1])}.` : ""}`.trim(),
+      text: `I'd like to apply for the ${role} role${at}. ${known ? `What draws me: ${sentence(known)}. ` : ""}${lead ? `Most relevant: ${sentence(lead[1])}.` : ""}`.trim(),
       cites: lead ? [lead[0]] : [],
     },
   ]
