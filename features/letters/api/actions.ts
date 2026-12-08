@@ -5,7 +5,7 @@ import { z } from "zod"
 import { createClient } from "@/lib/supabase/server"
 
 import { initialLetter } from "../lib/build"
-import { letterSchema } from "../lib/snapshot"
+import { letterSchema, readLetter } from "../lib/snapshot"
 
 /**
  * Letter writes that validate the snapshot, as for resumes (TAD 5). They run
@@ -36,15 +36,21 @@ export async function createLetter(input: z.input<typeof createInput>): Promise<
   const supabase = await signedInClient()
   if (!supabase) return { ok: false, error: NOT_SIGNED_IN }
 
-  const [{ data: profile }, job] = await Promise.all([
+  const jobId = parsed.data.jobId
+  const [{ data: profile }, job, previous] = await Promise.all([
     supabase.from("profiles").select("*").maybeSingle(),
-    parsed.data.jobId
-      ? supabase.from("jobs").select("title, company").eq("id", parsed.data.jobId).maybeSingle()
+    jobId ? supabase.from("jobs").select("title, company").eq("id", jobId).maybeSingle() : Promise.resolve({ data: null }),
+    // Company research carries over from the job's last letter.
+    jobId
+      ? supabase.from("cover_letters").select("draft").eq("job_id", jobId).order("updated_at", { ascending: false }).limit(1).maybeSingle()
       : Promise.resolve({ data: null }),
   ])
+  const draft = initialLetter(profile, job.data ?? null)
+  const research = previous.data ? readLetter(previous.data.draft)?.research : undefined
+  if (research) draft.research = research
   const { data, error } = await supabase
     .from("cover_letters")
-    .insert({ title: parsed.data.title, job_id: parsed.data.jobId, draft: initialLetter(profile, job.data ?? null) })
+    .insert({ title: parsed.data.title, job_id: jobId, draft })
     .select("id")
     .single()
   if (error) return { ok: false, error: "Couldn't create the letter. Try again." }

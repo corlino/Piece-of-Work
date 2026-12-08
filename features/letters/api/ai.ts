@@ -9,7 +9,7 @@ import { unwrap } from "@/lib/supabase/unwrap"
 
 import type { Length, Picks, Tone } from "../lib/ai"
 import { letterCritiqueResultSchema, type LetterCritiqueResult } from "../lib/critique"
-import type { LetterParagraph, LetterSnapshot } from "../lib/snapshot"
+import type { LetterParagraph, LetterResearch, LetterSnapshot } from "../lib/snapshot"
 import { letterKeys, type Letter } from "./letters"
 
 /** Job description analysis for a letter (shared with resumes, and cached by text). */
@@ -34,7 +34,7 @@ export type DraftResult = { paragraphs: LetterParagraph[]; warnings: string[]; d
 export function useDraftLetter(letterId: string) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: { picks: Picks; tone: Tone; length: Length }) => post<DraftResult>("/api/ai/letter-draft", { letterId, ...input }),
+    mutationFn: (input: { picks: Picks; tone: Tone; length: Length; research: LetterResearch }) => post<DraftResult>("/api/ai/letter-draft", { letterId, ...input }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: aiKeys.usage() }),
   })
 }

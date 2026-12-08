@@ -35,6 +35,19 @@ export const recipientSchema = z.object({
   address: line,
 })
 
+/**
+ * What the person knows about the company, for the AI draft: facts they
+ * ticked (null until they change the ticks: then the facts the job analysis
+ * found in the posting are used) and their own reasons, in their words.
+ * Never printed; it only feeds the AI.
+ */
+export const researchSchema = z.object({
+  facts: z.array(line).max(12).nullable(),
+  angle: z.string().max(1_500),
+})
+export type LetterResearch = z.infer<typeof researchSchema>
+export const EMPTY_RESEARCH: LetterResearch = { facts: null, angle: "" }
+
 export const letterSchema = z.object({
   template: z.literal("letter-v1"),
   /** The same designs and sizes as resumes, so a letter can match its resume. */
@@ -47,6 +60,8 @@ export const letterSchema = z.object({
   paragraphs: z.array(paragraphSchema).max(12),
   signOff: line,
   signature: line,
+  /** Older letters have none. */
+  research: researchSchema.default(EMPTY_RESEARCH),
 })
 
 export type LetterParagraph = z.infer<typeof paragraphSchema>
@@ -74,6 +89,7 @@ export function emptyLetter(): LetterSnapshot {
     paragraphs: [],
     signOff: "",
     signature: "",
+    research: { ...EMPTY_RESEARCH },
   }
 }
 

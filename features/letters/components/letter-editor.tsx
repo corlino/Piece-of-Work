@@ -308,6 +308,7 @@ function Editor({ letter, initial }: { letter: Letter; initial: LetterSnapshot }
                 setDraft((d) => ({ ...d, paragraphs }))
                 setAnnouncement(`The AI wrote ${paragraphs.length} paragraphs.`)
               }}
+              onResearch={(research) => setDraft((d) => ({ ...d, research }))}
               saveVersion={saveAs}
               onRewrite={letter.analysis_id ? rewriteWith : undefined}
             />

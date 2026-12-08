@@ -4,8 +4,9 @@ import { createMatcher } from "@/features/ai/lib/match"
 import type { AnalysisResult } from "@/features/ai/lib/schemas"
 import type { LibraryEntry, LibraryItem, SkillWithLinks } from "@/features/library/lib/types"
 
-import { checkDraft, checkParagraph, pickedContext, suggestPicks, type Picks } from "./ai"
+import { checkDraft, checkParagraph, pickedContext, researchFacts, researchText, suggestPicks, type Picks } from "./ai"
 import { fakeLetterDraft, fakeParagraph } from "./fake"
+import { readLetter } from "./snapshot"
 
 const T = "2026-01-01T00:00:00.000Z"
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`
@@ -165,5 +166,53 @@ describe("checkDraft", () => {
     const rewrite = checkParagraph(fakeParagraph(ctx, "Old text", ""), ctx, "")
     expect(rewrite.dropped).toBe(1)
     expect(rewrite.text).toMatch(/^Rewritten: /)
+  })
+})
+
+describe("company research", () => {
+  const extraction = {
+    role: "Designer",
+    essential: [],
+    preferred: [],
+    responsibilities: [],
+    keywords: [],
+    company: ["Makes budgeting apps", "Serves 2 million families", "Remote-first", "Founded in Vancouver"].map((text, i) => ({ id: `C${i + 1}`, text })),
+  }
+
+  it("uses the posting's first facts until the person changes the ticks", () => {
+    expect(researchFacts({ facts: null, angle: "" }, extraction)).toEqual(["Makes budgeting apps", "Serves 2 million families", "Remote-first"])
+    expect(researchFacts({ facts: ["Founded in Vancouver"], angle: "" }, extraction)).toEqual(["Founded in Vancouver"])
+    expect(researchFacts({ facts: [], angle: "" }, extraction)).toEqual([])
+    expect(researchFacts({ facts: null, angle: "" }, { ...extraction, company: undefined })).toEqual([])
+  })
+
+  it("writes the research block, empty when there's nothing", () => {
+    const text = researchText({ facts: ["Remote-first"], angle: "I use their app every week." }, extraction)
+    expect(text).toBe("Facts about the company:\n- Remote-first\n\nIn the person's own words:\nI use their app every week.")
+    expect(researchText({ facts: [], angle: "  " }, extraction)).toBe("")
+  })
+
+  it("allows numbers from the research, and the fake draft uses it", () => {
+    const ctx = pickedContext([], [], { entryIds: [], itemIds: [], skillIds: [] })
+    const research = researchText({ facts: null, angle: "" }, extraction)
+    const draft = fakeLetterDraft(ctx, "Designer", "Acme", "short", research)
+    expect(draft.paragraphs[0].text).toContain("What draws me: Makes budgeting apps.")
+    const said = checkParagraph({ text: "You serve 2 million families.", cites: [] }, ctx, research)
+    expect(said.warnings).toEqual([])
+    expect(checkParagraph({ text: "You serve 3 million families.", cites: [] }, ctx, research).warnings).toHaveLength(1)
+  })
+
+  it("reads older letters as having no research", () => {
+    const old = readLetter({
+      template: "letter-v1",
+      header: { name: "", headline: "", email: "", phone: "", location: "", links: [] },
+      date: "",
+      recipient: { name: "", title: "", company: "", address: "" },
+      greeting: "",
+      paragraphs: [],
+      signOff: "",
+      signature: "",
+    })
+    expect(old?.research).toEqual({ facts: null, angle: "" })
   })
 })

@@ -16,6 +16,7 @@ import {
   letterCritiqueResultSchema,
   letterOverallScore,
   type LetterCritiqueOutput,
+  type LetterRubricCategory,
 } from "./critique"
 import { fakeLetterCritique } from "./fake"
 import { emptyLetter, type LetterSnapshot } from "./snapshot"
@@ -170,7 +171,7 @@ describe("fakeLetterCritique", () => {
   it("runs through the checks cleanly, dropping its invented citation", () => {
     const fake = fakeLetterCritique(extraction, context, library)
     const result = buildLetterCritique({ output: fake, extraction, letter, context, matcher, versionNo: 1, library, libraryIds })
-    expect(result.scores.every((s) => s.category === "requirements_addressed" || s.category === "keyword_alignment" || s.criteria.length === 3)).toBe(true)
+    expect(result.scores.every((s) => s.category === "requirements_addressed" || s.category === "keyword_alignment" || s.criteria.length === LETTER_RUBRIC[s.category as LetterRubricCategory].length)).toBe(true)
     expect(result.requirements.find((r) => r.id === "R1")?.shown).toBe(true)
     expect(result.recommendations[0].evidence).toHaveLength(1)
     expect(result.recommendations[0].text).toBe(
