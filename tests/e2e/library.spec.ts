@@ -71,7 +71,7 @@ test.describe("Master Library", () => {
     await expect(page.getByRole("button", { name: "Move responsibility 1 down" })).toBeFocused()
 
     await page.getByLabel("Add an achievement").fill(`Cut onboarding time by 40% ${id}`)
-    await page.getByRole("button", { name: "+ Add link" }).click()
+    await page.getByRole("region", { name: "Achievements" }).getByRole("button", { name: "+ Add link" }).click()
     await expect(page.locator("#add-achievement-link")).toBeFocused()
     await page.locator("#add-achievement-link").fill("not a web address")
     await page.locator("#add-achievement-label").fill("Case study")
@@ -85,8 +85,8 @@ test.describe("Master Library", () => {
 
     // Change the label; a blank label reads "Link".
     await page.getByRole("button", { name: "Edit achievement 1" }).click()
-    await page.getByLabel("Label").fill("")
-    await page.getByRole("button", { name: "Save" }).click()
+    await achievement.getByLabel("Label").fill("")
+    await achievement.getByRole("button", { name: "Save", exact: true }).click()
     await expect(achievement.getByRole("link", { name: /^Link/ })).toBeVisible()
 
     // Link a brand-new skill.
