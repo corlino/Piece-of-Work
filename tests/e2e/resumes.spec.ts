@@ -66,7 +66,14 @@ test.describe("Resume builder", () => {
         .insert([
           { entry_id: entry.data.id, kind: "responsibility", text: `Ran research sessions ${id}`, sort_order: 1 },
           { entry_id: entry.data.id, kind: "responsibility", text: "Owned the design system", sort_order: 2 },
-          { entry_id: entry.data.id, kind: "achievement", text: "Cut checkout drop-off by 18%", sort_order: 1 },
+          {
+            entry_id: entry.data.id,
+            kind: "achievement",
+            text: "Cut checkout drop-off by 18%",
+            sort_order: 1,
+            link: "example.com/checkout-case",
+            link_label: "Case study",
+          },
         ])
         .select("id, text")
       const sk = await s.from("skills").insert({ name: skill }).select("id").single()
@@ -121,6 +128,8 @@ test.describe("Resume builder", () => {
     const preview = page.getByRole("article", { name: "Resume preview" })
     await expect(preview).toContainText("Test Person")
     await expect(preview).toContainText("in six months")
+    // The library point's link came with it and survived the rewording.
+    await expect(preview.getByRole("link", { name: "Case study" })).toHaveAttribute("href", "https://example.com/checkout-case")
     await expect(preview).not.toContainText("Owned the design system")
     await expect(preview).toContainText(skill)
     // Design and text size are saved with the draft and used by the PDF.
@@ -146,6 +155,7 @@ test.describe("Resume builder", () => {
     expect(text.indexOf("EXPERIENCE")).toBeLessThan(text.indexOf("SKILLS"))
     expect(text).toContain(`Ran research sessions ${id}`)
     expect(text).not.toContain("Owned the design system")
+    expect(text).toMatch(/in six months\s+Case study/)
 
     // Snapshot integrity: change the library item after saving.
     await withOwner(async (s) => {

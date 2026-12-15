@@ -83,11 +83,23 @@ export function useDeleteEntry() {
 export function useAddItem(entryId: string) {
   const invalidate = useInvalidateLibrary()
   return useMutation({
-    mutationFn: async ({ kind, text, siblings }: { kind: LibraryItemKind; text: string; siblings: LibraryItem[] }) =>
+    mutationFn: async ({
+      kind,
+      text,
+      siblings,
+      link = null,
+      link_label = null,
+    }: {
+      kind: LibraryItemKind
+      text: string
+      siblings: LibraryItem[]
+      link?: string | null
+      link_label?: string | null
+    }) =>
       unwrap(
         await createClient()
           .from("library_items")
-          .insert({ entry_id: entryId, kind, text, sort_order: nextSortOrder(siblings) })
+          .insert({ entry_id: entryId, kind, text, link, link_label, sort_order: nextSortOrder(siblings) })
           .select()
           .single(),
       ),
@@ -98,8 +110,8 @@ export function useAddItem(entryId: string) {
 export function useUpdateItem() {
   const invalidate = useInvalidateLibrary()
   return useMutation({
-    mutationFn: async ({ id, text }: { id: string; text: string }) => {
-      const { error } = await createClient().from("library_items").update({ text }).eq("id", id)
+    mutationFn: async ({ id, ...fields }: { id: string; text: string; link: string | null; link_label: string | null }) => {
+      const { error } = await createClient().from("library_items").update(fields).eq("id", id)
       if (error) throw new Error(error.message)
     },
     onSuccess: invalidate,

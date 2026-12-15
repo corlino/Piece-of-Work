@@ -73,6 +73,29 @@ describe("resume PDF", () => {
     )
   }, 30_000)
 
+  it("ends a point with its label, linked to its address", async () => {
+    registerResumeFonts(path.join(process.cwd(), "public", FONT_DIR))
+    const snapshot = initialSnapshot({ full_name: "Sam Lee", email: null, phone: null, location: null, links: [] })
+    snapshot.sections[1].entries.push({
+      ...customEntry(),
+      title: "Product Designer",
+      blocks: [
+        { ...customBlock("Redesigned the wait times platform"), link: "example.com/case-study", linkLabel: "Case study" },
+        { ...customBlock("Ran weekly research"), link: "example.com/research" },
+        { ...customBlock("Shipped the app"), link: "javascript:alert(1)", linkLabel: "Bad" },
+      ],
+    })
+    const element = createElement(ResumeDocument, { snapshot, title: "Test" }) as unknown as Parameters<typeof renderToBuffer>[0]
+    const doc = await getDocumentProxy(new Uint8Array(await renderToBuffer(element)))
+    const { text } = await extractText(doc, { mergePages: true })
+    expect(text).toMatch(/wait times platform\s+Case study/)
+    expect(text).toMatch(/weekly research\s+Link/)
+    expect(text).not.toContain("Bad")
+    expect(text).not.toContain("example.com")
+    const links = (await (await doc.getPage(1)).getAnnotations()).map((a: { url?: string }) => a.url).filter(Boolean)
+    expect(links).toEqual(["https://example.com/case-study", "https://example.com/research"])
+  }, 30_000)
+
   it("reads cleanly in every design and size", async () => {
     registerResumeFonts(path.join(process.cwd(), "public", FONT_DIR))
     const snapshot = initialSnapshot({ full_name: "Sam Lee", email: "sam@example.com", phone: null, location: "Vancouver, BC", links: [] })

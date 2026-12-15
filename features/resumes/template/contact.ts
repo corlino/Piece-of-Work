@@ -1,4 +1,6 @@
-import type { ResumeEntry, ResumeHeader, SectionType } from "../lib/snapshot"
+import { linkLabel } from "@/features/library/lib/links"
+
+import type { ResumeBlock, ResumeEntry, ResumeHeader, SectionType } from "../lib/snapshot"
 
 /** A piece of text that may be a link. `href` is null for plain text. */
 export type TextPart = { text: string; href: string | null }
@@ -59,4 +61,10 @@ export function titleLink(type: SectionType, entry: ResumeEntry): { label: strin
   const label = LINK_LABELS[type]
   const href = safeHref(entry.link)
   return label && href ? { label, href } : null
+}
+
+/** A point's link as printed after its text: its label ("Case study"; "Link" when blank), clickable. Only web addresses count. */
+export function pointLink(block: Pick<ResumeBlock, "link" | "linkLabel">): { label: string; href: string } | null {
+  const href = block.link ? safeHref(block.link) : null
+  return href ? { label: linkLabel(block.linkLabel), href } : null
 }

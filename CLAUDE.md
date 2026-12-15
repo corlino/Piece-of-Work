@@ -116,6 +116,12 @@ fixture suite). Each ends deployable.
   "Title – Demo" and certification links as "Title – Credential"
   (`titleLink` in `template/contact.ts`); other entry links keep the address
   on their own line. Only http(s) addresses become links.
+- Library points (`library_items`) can end with a link: `link` plus an
+  optional `link_label` (blank reads "Link"; "Case study", "Demo" offered).
+  Blocks copy them as `link`/`linkLabel`, Pull latest updates them on unedited
+  points, and changing them in the builder marks the point edited. Resumes
+  print the label after the point, underlined and clickable (`pointLink` in
+  `template/contact.ts`); the address isn't printed. The AI never sees links.
 - Resumes and letters each store a `design` (classic, accent, modern, bar)
   and a `size` (compact 9pt, standard 9.5pt, roomy 10.5pt) in the snapshot;
   older snapshots read as classic/standard. `template/designs.ts` (`lookFor`)

@@ -17,7 +17,7 @@ const T = "2026-01-01T00:00:00.000Z"
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`
 
 function item(n: number, entryId: string, text: string, kind: LibraryItem["kind"] = "achievement"): LibraryItem {
-  return { id: uuid(n), entry_id: entryId, user_id: uuid(0), kind, text, sort_order: n, created_at: T, updated_at: T }
+  return { id: uuid(n), entry_id: entryId, user_id: uuid(0), kind, text, link: null, link_label: null, sort_order: n, created_at: T, updated_at: T }
 }
 
 function entry(n: number, title: string, items: [number, string][], category: LibraryEntry["category"] = "experience"): LibraryEntry {

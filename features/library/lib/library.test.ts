@@ -161,6 +161,8 @@ describe("search and order", () => {
           kind: "achievement",
           text: "Cut onboarding time by 40%",
           sort_order: 1,
+          link: null,
+          link_label: null,
           created_at: "",
           updated_at: "",
         },

@@ -7,6 +7,7 @@ import {
   entryFromLibrary,
   initialSnapshot,
   isStale,
+  libraryLinkFor,
   moveById,
   pdfFileName,
   printableSections,
@@ -16,6 +17,7 @@ import {
   toggleSkill,
 } from "./build"
 import { readSnapshot, snapshotSchema } from "./snapshot"
+import { linkFields, linkLabel } from "@/features/library/lib/links"
 
 const T0 = "2026-01-01T00:00:00.000Z"
 const T1 = "2026-02-01T00:00:00.000Z"
@@ -30,6 +32,8 @@ function item(n: number, kind: LibraryItem["kind"], text: string, sort_order = n
     kind,
     text,
     sort_order,
+    link: null,
+    link_label: null,
     created_at: T0,
     updated_at: T0,
   }
@@ -168,6 +172,36 @@ describe("snapshot integrity (PRD 11.3)", () => {
     expect(pulled.source?.syncedAt).toBe(T1)
     expect(pulled.blocks.map((b) => b.text)).toEqual(["Ran research!", "My tailored line", "Cut drop-off by 18%!"])
     expect(isStale(pulled, changed)).toBe(false)
+  })
+
+  it("copies a point's link and label, and pulls changes to them unless the point was edited", () => {
+    const base = libraryEntry()
+    const lib = { ...base, library_items: base.library_items.map((i, n) => (n === 0 ? { ...i, link: "colinoneill.design/case", link_label: "Case study" } : i)) }
+    const e = entryFromLibrary(lib, T0)
+    expect(e.blocks.map((b) => [b.link, b.linkLabel])).toEqual([
+      ["", ""],
+      ["", ""],
+      ["colinoneill.design/case", "Case study"],
+    ])
+    const edited = { ...e, blocks: e.blocks.map((b, i) => (i === 1 ? { ...b, link: "mine.example.com", edited: true } : b)) }
+    const changed = { ...lib, library_items: lib.library_items.map((i) => ({ ...i, link: "new.example.com", link_label: "Demo", updated_at: T1 })) }
+    const pulled = pullLatest(edited, changed, T1)
+    expect(pulled.blocks.map((b) => [b.link, b.linkLabel])).toEqual([
+      ["new.example.com", "Demo"],
+      ["mine.example.com", ""],
+      ["new.example.com", "Demo"],
+    ])
+    expect(libraryLinkFor(pulled.blocks[1], new Map(changed.library_items.map((i) => [i.id, i])))).toEqual({ link: "new.example.com", linkLabel: "Demo" })
+    // Older snapshots have no link fields and still read.
+    expect(readSnapshot({ ...initialSnapshot(null), sections: [{ ...createSection("custom"), blocks: [{ id: "b", source: null, text: "x", edited: true }] }] })).not.toBeNull()
+  })
+
+  it("stores blank link fields as null and reads a blank label as Link", () => {
+    expect(linkFields("  ", "Demo")).toEqual({ link: null, link_label: null })
+    expect(linkFields(" example.com ", "  ")).toEqual({ link: "example.com", link_label: null })
+    expect(linkFields("example.com", " Case study ")).toEqual({ link: "example.com", link_label: "Case study" })
+    expect(linkLabel(null)).toBe("Link")
+    expect(linkLabel("Demo")).toBe("Demo")
   })
 
   it("keeps edited entry fields when pulling", () => {
