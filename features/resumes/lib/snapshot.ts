@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { MAX_LINK, MAX_LINK_LABEL } from "@/features/library/lib/links"
+
 /**
  * The resume snapshot (TAD 4.3). A resume's draft and every saved version use
  * this shape. Each block copies its text from the library and keeps a pointer
@@ -44,6 +46,9 @@ export const blockSchema = z.object({
   id,
   source: blockSourceSchema,
   text: z.string().max(MAX_TEXT),
+  /** Optional web address printed at the end of the point as `linkLabel` ("Case study"; "Link" when blank). */
+  link: z.string().max(MAX_LINK).optional(),
+  linkLabel: z.string().max(MAX_LINK_LABEL).optional(),
   /** Resume-only wording (PRD D5). Custom blocks are always edited. */
   edited: z.boolean(),
 })

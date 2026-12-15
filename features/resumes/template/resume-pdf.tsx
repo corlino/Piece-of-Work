@@ -1,9 +1,9 @@
 import { Document, Font, Link, Page, Text, View } from "@react-pdf/renderer"
 
 import { printableSections } from "../lib/build"
-import type { ResumeEntry, ResumeSection, ResumeSnapshot, SectionType } from "../lib/snapshot"
+import type { ResumeBlock, ResumeEntry, ResumeSection, ResumeSnapshot, SectionType } from "../lib/snapshot"
 
-import { displayUrl, entryHeading, entrySubtitle, safeHref, titleLink } from "./contact"
+import { displayUrl, entryHeading, entrySubtitle, pointLink, safeHref, titleLink } from "./contact"
 import { lookFor, skillLines, type Look } from "./designs"
 import { PdfHeader, PdfHeading, pdfStyles } from "./pdf-parts"
 import { FONT, FONT_FILES } from "./tokens"
@@ -54,7 +54,7 @@ function PdfSection({ section, look, first }: { section: ResumeSection; look: Lo
           </Text>
         ))
       ) : section.type === "custom" ? (
-        section.blocks.map((b) => <Bullet key={b.id} text={b.text} look={look} />)
+        section.blocks.map((b) => <Bullet key={b.id} block={b} look={look} />)
       ) : (
         section.entries.map((e) => <PdfEntry key={e.id} entry={e} type={section.type} look={look} />)
       )}
@@ -106,7 +106,7 @@ function PdfEntry({ entry, type, look }: { entry: ResumeEntry; type: SectionType
       </View>
       {!look.orgInline && description ? <Text style={{ marginTop: 2 }}>{entry.description}</Text> : null}
       {entry.blocks.map((b) => (
-        <Bullet key={b.id} text={b.text} look={look} />
+        <Bullet key={b.id} block={b} look={look} />
       ))}
       {entry.tools.trim() ? <Text style={small}>Tools: {entry.tools}</Text> : null}
       {entry.link.trim() && !inline ? (
@@ -124,11 +124,22 @@ function PdfEntry({ entry, type, look }: { entry: ResumeEntry; type: SectionType
   )
 }
 
-function Bullet({ text, look }: { text: string; look: Look }) {
+function Bullet({ block, look }: { block: ResumeBlock; look: Look }) {
+  const link = pointLink(block)
   return (
     <View style={{ flexDirection: "row", marginTop: look.space.betweenBullets }} wrap={false}>
       <Text style={{ width: look.space.bulletIndent, color: look.color.bullet }}>•</Text>
-      <Text style={{ flex: 1 }}>{text}</Text>
+      <Text style={{ flex: 1 }}>
+        {block.text}
+        {link ? (
+          <>
+            {" "}
+            <Link src={link.href} style={{ color: look.color.text, textDecoration: "underline" }}>
+              {link.label}
+            </Link>
+          </>
+        ) : null}
+      </Text>
     </View>
   )
 }

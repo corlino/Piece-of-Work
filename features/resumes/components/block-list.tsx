@@ -7,8 +7,10 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { LinkFields, linkError, PointLink } from "@/features/library/components/link-fields"
+import { linkLabel } from "@/features/library/lib/links"
 
-import { customBlock, libraryTextFor, moveById, removeById, replaceById } from "../lib/build"
+import { customBlock, libraryLinkFor, libraryTextFor, moveById, removeById, replaceById } from "../lib/build"
 import { MAX_TEXT, type ResumeBlock } from "../lib/snapshot"
 
 import { focusAfterMove, useBuilder } from "./builder-context"
@@ -22,6 +24,7 @@ export function BlockList({
   blocks,
   onChange,
   noun,
+  links = false,
   addLabel,
   placeholder,
 }: {
@@ -29,6 +32,8 @@ export function BlockList({
   onChange: (fn: (blocks: ResumeBlock[]) => ResumeBlock[]) => void
   /** "point", "skill", "paragraph" — used in button labels. */
   noun: string
+  /** Points can end with a link ("Case study"); skills and summaries can't. */
+  links?: boolean
   addLabel: string
   placeholder?: string
 }) {
@@ -45,6 +50,7 @@ export function BlockList({
               index={index}
               total={blocks.length}
               noun={noun}
+              links={links}
               onMove={(direction) => {
                 onChange((list) => moveById(list, block.id, direction))
                 announce(`Moved to position ${index + 1 + direction} of ${blocks.length}.`)
@@ -58,8 +64,13 @@ export function BlockList({
                   document.getElementById(neighbour ? `block-${neighbour.id}-edit` : `${addId}-open`)?.focus(),
                 )
               }}
-              onSave={(text, reset) =>
-                onChange((list) => replaceById(list, block.id, (b) => ({ ...b, text, edited: reset ? false : b.edited || text !== b.text })))
+              onSave={(next, reset) =>
+                onChange((list) =>
+                  replaceById(list, block.id, (b) => {
+                    const changed = next.text !== b.text || (next.link ?? "") !== (b.link ?? "") || (next.linkLabel ?? "") !== (b.linkLabel ?? "")
+                    return { ...b, ...next, edited: reset ? false : b.edited || changed }
+                  }),
+                )
               }
             />
           ))}
@@ -83,6 +94,7 @@ function BlockRow({
   index,
   total,
   noun,
+  links,
   onMove,
   onRemove,
   onSave,
@@ -91,20 +103,29 @@ function BlockRow({
   index: number
   total: number
   noun: string
+  links: boolean
   onMove: (direction: -1 | 1) => void
   onRemove: () => void
-  onSave: (text: string, reset?: boolean) => void
+  onSave: (next: Pick<ResumeBlock, "text" | "link" | "linkLabel">, reset?: boolean) => void
 }) {
   const { library } = useBuilder()
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(block.text)
+  const [link, setLink] = useState(block.link ?? "")
+  const [label, setLabel] = useState(block.linkLabel ?? "")
+  const [tried, setTried] = useState(false)
   const position = `${noun} ${index + 1}`
   const prefix = `block-${block.id}`
   const libraryText = libraryTextFor(block, { items: library.items, entries: library.entriesById, skills: library.skillsById })
+  const libraryLink = libraryLinkFor(block, library.items)
   const canReset = block.source !== null && block.edited && libraryText !== undefined
 
   function finish(save: boolean) {
-    if (save && text.trim()) onSave(text.trim())
+    if (save) {
+      setTried(true)
+      if (!text.trim() || linkError(link)) return
+      onSave(links ? { text: text.trim(), link: link.trim(), linkLabel: link.trim() ? label.trim() : "" } : { text: text.trim() })
+    }
     setEditing(false)
     requestAnimationFrame(() => document.getElementById(`${prefix}-edit`)?.focus())
   }
@@ -133,6 +154,7 @@ function BlockRow({
               if (e.key === "Escape") finish(false)
             }}
           />
+          {links && <LinkFields id={prefix} link={link} label={label} onLink={setLink} onLabel={setLabel} showError={tried} />}
           <p className="text-xs font-semibold text-pow-muted">Changes here apply to this resume only.</p>
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={!text.trim()}>
@@ -145,7 +167,15 @@ function BlockRow({
         </form>
       ) : (
         <div className="flex flex-1 flex-col gap-1.5">
-          <p className="text-sm font-medium whitespace-pre-line">{block.text}</p>
+          <p className="text-sm font-medium whitespace-pre-line">
+            {block.text}
+            {links && block.link?.trim() && (
+              <>
+                {" "}
+                <PointLink link={block.link} label={linkLabel(block.linkLabel)} />
+              </>
+            )}
+          </p>
           {(block.source === null || block.edited) && (
             <div className="flex flex-wrap gap-1.5">
               {block.source === null ? (
@@ -180,6 +210,9 @@ function BlockRow({
             aria-label={`Edit ${position}`}
             onClick={() => {
               setText(block.text)
+              setLink(block.link ?? "")
+              setLabel(block.linkLabel ?? "")
+              setTried(false)
               setEditing(true)
             }}
           >
@@ -191,7 +224,7 @@ function BlockRow({
               size="icon-sm"
               aria-label={`Use the library wording for ${position}`}
               title="Use the library wording"
-              onClick={() => onSave(libraryText!, true)}
+              onClick={() => onSave({ text: libraryText!, ...(libraryLink ?? {}) }, true)}
             >
               <RotateCcwIcon aria-hidden />
             </Button>

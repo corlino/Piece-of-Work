@@ -71,8 +71,23 @@ test.describe("Master Library", () => {
     await expect(page.getByRole("button", { name: "Move responsibility 1 down" })).toBeFocused()
 
     await page.getByLabel("Add an achievement").fill(`Cut onboarding time by 40% ${id}`)
-    await page.getByLabel("Add an achievement").press("Enter")
-    await expect(page.getByText(`Cut onboarding time by 40% ${id}`)).toBeVisible()
+    await page.getByRole("region", { name: "Achievements" }).getByRole("button", { name: "+ Add link" }).click()
+    await expect(page.locator("#add-achievement-link")).toBeFocused()
+    await page.locator("#add-achievement-link").fill("not a web address")
+    await page.locator("#add-achievement-label").fill("Case study")
+    await page.getByRole("button", { name: "Add achievement" }).click()
+    await expect(page.getByText("Enter a web address")).toBeVisible()
+    await page.locator("#add-achievement-link").fill("example.com/case-study")
+    await page.getByRole("button", { name: "Add achievement" }).click()
+    const achievement = page.getByRole("region", { name: "Achievements" }).getByRole("listitem").first()
+    await expect(achievement).toContainText(`Cut onboarding time by 40% ${id}`)
+    await expect(achievement.getByRole("link", { name: /Case study/ })).toHaveAttribute("href", "https://example.com/case-study")
+
+    // Change the label; a blank label reads "Link".
+    await page.getByRole("button", { name: "Edit achievement 1" }).click()
+    await achievement.getByLabel("Label").fill("")
+    await achievement.getByRole("button", { name: "Save", exact: true }).click()
+    await expect(achievement.getByRole("link", { name: /^Link/ })).toBeVisible()
 
     // Link a brand-new skill.
     await page.getByLabel("Link a skill").fill(skill)

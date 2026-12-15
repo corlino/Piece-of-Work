@@ -3,8 +3,8 @@
 import { A4Page, PreviewLink, pt } from "@/components/editor/a4-page"
 
 import { printableSections } from "../lib/build"
-import type { ResumeEntry, ResumeSection, ResumeSnapshot, SectionType } from "../lib/snapshot"
-import { displayUrl, entryHeading, entrySubtitle, safeHref, titleLink } from "../template/contact"
+import type { ResumeBlock, ResumeEntry, ResumeSection, ResumeSnapshot, SectionType } from "../lib/snapshot"
+import { displayUrl, entryHeading, entrySubtitle, pointLink, safeHref, titleLink } from "../template/contact"
 import { lookFor, skillLines, type Look } from "../template/designs"
 
 import { PreviewHeader, PreviewHeading } from "./preview-parts"
@@ -107,18 +107,29 @@ function PreviewEntry({ entry, type, look }: { entry: ResumeEntry; type: Section
   )
 }
 
-function Bullets({ blocks, look }: { blocks: { id: string; text: string }[]; look: Look }) {
+function Bullets({ blocks, look }: { blocks: ResumeBlock[]; look: Look }) {
   if (blocks.length === 0) return null
   return (
     <ul>
-      {blocks.map((b) => (
-        <li key={b.id} style={{ display: "flex", marginTop: pt(look.space.betweenBullets) }}>
-          <span aria-hidden style={{ width: pt(look.space.bulletIndent), flexShrink: 0, color: look.color.bullet }}>
-            •
-          </span>
-          <span style={{ flex: 1, whiteSpace: "pre-line" }}>{b.text}</span>
-        </li>
-      ))}
+      {blocks.map((b) => {
+        const link = pointLink(b)
+        return (
+          <li key={b.id} style={{ display: "flex", marginTop: pt(look.space.betweenBullets) }}>
+            <span aria-hidden style={{ width: pt(look.space.bulletIndent), flexShrink: 0, color: look.color.bullet }}>
+              •
+            </span>
+            <span style={{ flex: 1, whiteSpace: "pre-line" }}>
+              {b.text}
+              {link && (
+                <>
+                  {" "}
+                  <PreviewLink href={link.href}>{link.label}</PreviewLink>
+                </>
+              )}
+            </span>
+          </li>
+        )
+      })}
     </ul>
   )
 }

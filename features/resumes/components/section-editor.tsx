@@ -122,6 +122,7 @@ export function SectionEditor({ section, index, total }: { section: ResumeSectio
         <BlockList
           blocks={section.blocks}
           noun={NOUN[section.type] ?? "line"}
+          links={section.type === "custom"}
           addLabel={section.type === "skills" ? "Add a skill for this resume" : section.type === "summary" ? "Write a summary for this resume" : "Add a line"}
           onChange={(fn) => update((d) => mapSection(d, section.id, (s) => ({ ...s, blocks: fn(s.blocks) })))}
         />
@@ -326,6 +327,7 @@ function EntryEditor({ section, entry, index, total }: { section: ResumeSection;
       <BlockList
         blocks={entry.blocks}
         noun="point"
+        links
         addLabel="Add a point for this resume"
         onChange={(fn) => change((e) => ({ ...e, blocks: fn(e.blocks) }))}
       />

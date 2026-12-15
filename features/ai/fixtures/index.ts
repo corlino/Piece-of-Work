@@ -46,6 +46,8 @@ function entry(
       kind,
       text,
       sort_order: i + 1,
+      link: null,
+      link_label: null,
       created_at: T,
       updated_at: T,
     })),

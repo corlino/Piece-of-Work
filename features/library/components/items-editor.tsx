@@ -11,8 +11,11 @@ import { Textarea } from "@/components/ui/textarea"
 import { useAddItem, useDeleteItem, useMoveItem, useUpdateItem } from "../api/library"
 import { ITEM_KIND_LABEL } from "../lib/categories"
 import { moveItem } from "../lib/items"
+import { linkFields, linkLabel } from "../lib/links"
 import { sortItems } from "../lib/search"
 import type { LibraryEntry, LibraryItem, LibraryItemKind } from "../lib/types"
+
+import { LinkFields, linkError, PointLink } from "./link-fields"
 
 const MAX_ITEM = 2_000
 
@@ -100,16 +103,30 @@ function ItemRow({
 }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(item.text)
+  const [link, setLink] = useState(item.link ?? "")
+  const [label, setLabel] = useState(item.link_label ?? "")
+  const [tried, setTried] = useState(false)
   const update = useUpdateItem()
   const remove = useDeleteItem()
   const position = `${noun} ${index + 1}`
   const editId = `item-${item.id}-edit`
 
+  function startEditing() {
+    setDraft(item.text)
+    setLink(item.link ?? "")
+    setLabel(item.link_label ?? "")
+    setTried(false)
+    setEditing(true)
+  }
+
   async function saveEdit() {
     const text = draft.trim()
-    if (!text) return
+    setTried(true)
+    if (!text || linkError(link)) return
+    const fields = linkFields(link, label)
     try {
-      if (text !== item.text) await update.mutateAsync({ id: item.id, text })
+      if (text !== item.text || fields.link !== item.link || fields.link_label !== item.link_label)
+        await update.mutateAsync({ id: item.id, text, ...fields })
       setEditing(false)
       requestAnimationFrame(() => document.getElementById(`item-${item.id}-editbtn`)?.focus())
     } catch {
@@ -148,6 +165,7 @@ function ItemRow({
               }
             }}
           />
+          <LinkFields id={`item-${item.id}`} link={link} label={label} onLink={setLink} onLabel={setLabel} showError={tried} />
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={!draft.trim() || update.isPending}>
               Save
@@ -166,7 +184,15 @@ function ItemRow({
           </div>
         </form>
       ) : (
-        <p className="flex-1 text-sm font-medium whitespace-pre-line">{item.text}</p>
+        <p className="flex-1 text-sm font-medium whitespace-pre-line">
+          {item.text}
+          {item.link && (
+            <>
+              {" "}
+              <PointLink link={item.link} label={linkLabel(item.link_label)} />
+            </>
+          )}
+        </p>
       )}
 
       {!editing && (
@@ -196,10 +222,7 @@ function ItemRow({
             variant="ghost"
             size="icon-sm"
             aria-label={`Edit ${position}`}
-            onClick={() => {
-              setDraft(item.text)
-              setEditing(true)
-            }}
+            onClick={startEditing}
           >
             <PencilIcon aria-hidden />
           </Button>
@@ -231,6 +254,10 @@ function ItemRow({
 function AddItem({ entry, kind, siblings }: { entry: LibraryEntry; kind: LibraryItemKind; siblings: LibraryItem[] }) {
   const [text, setText] = useState("")
   const [error, setError] = useState<string | null>(null)
+  const [withLink, setWithLink] = useState(false)
+  const [link, setLink] = useState("")
+  const [linkText, setLinkText] = useState("")
+  const [tried, setTried] = useState(false)
   const add = useAddItem(entry.id)
   const label = ITEM_KIND_LABEL[kind]
   const id = `add-${kind}`
@@ -241,12 +268,19 @@ function AddItem({ entry, kind, siblings }: { entry: LibraryEntry; kind: Library
       setError(`Write the ${label.one} first.`)
       return
     }
+    setTried(true)
+    if (linkError(link)) return
+    const fields = linkFields(link, linkText)
     // Clear straight away so the next point can be typed while this one saves.
     setText("")
+    setLink("")
+    setLinkText("")
+    setWithLink(false)
+    setTried(false)
     setError(null)
     document.getElementById(id)?.focus()
     try {
-      await add.mutateAsync({ kind, text: value, siblings })
+      await add.mutateAsync({ kind, text: value, siblings, ...fields })
     } catch {
       // Put the text back unless something new has been typed since.
       setText((current) => current || value)
@@ -291,6 +325,22 @@ function AddItem({ entry, kind, siblings }: { entry: LibraryEntry; kind: Library
           <span aria-hidden className="mt-1 inline-block size-2.5 shrink-0 bg-pow-red" />
           {error}
         </p>
+      )}
+      {withLink ? (
+        <LinkFields id={id} link={link} label={linkText} onLink={setLink} onLabel={setLinkText} showError={tried} />
+      ) : (
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="self-start"
+          onClick={() => {
+            setWithLink(true)
+            requestAnimationFrame(() => document.getElementById(`${id}-link`)?.focus())
+          }}
+        >
+          + Add link
+        </Button>
       )}
       <Button type="submit" variant="outline" className="self-start" disabled={add.isPending}>
         {add.isPending ? "Adding…" : `Add ${label.one}`}

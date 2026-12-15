@@ -126,8 +126,11 @@ export function entryFields(entry: LibraryEntry) {
   }
 }
 
+/** A library point's link, in the block's shape (both blank when it has none). */
+export const itemLink = (item: Pick<LibraryItem, "link" | "link_label">) => ({ link: item.link ?? "", linkLabel: item.link_label ?? "" })
+
 export function blockFromItem(item: LibraryItem): ResumeBlock {
-  return { id: newId(), source: { itemId: item.id }, text: item.text, edited: false }
+  return { id: newId(), source: { itemId: item.id }, text: item.text, ...itemLink(item), edited: false }
 }
 
 export function blockFromSkill(skill: Skill): ResumeBlock {
@@ -303,9 +306,15 @@ export function pullLatest(resumeEntry: ResumeEntry, libraryEntry: LibraryEntry,
     blocks: resumeEntry.blocks.map((b) => {
       if (b.edited || !b.source || !("itemId" in b.source)) return b
       const item = items.get(b.source.itemId)
-      return item ? { ...b, text: item.text } : b
+      return item ? { ...b, text: item.text, ...itemLink(item) } : b
     }),
   }
+}
+
+/** The library link a point was copied with, if its item still exists. */
+export function libraryLinkFor(block: ResumeBlock, items: Map<string, LibraryItem>): { link: string; linkLabel: string } | undefined {
+  const item = block.source && "itemId" in block.source ? items.get(block.source.itemId) : undefined
+  return item ? itemLink(item) : undefined
 }
 
 /** The library text a block was copied from, if it still exists. */

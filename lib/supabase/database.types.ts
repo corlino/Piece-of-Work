@@ -733,6 +733,8 @@ export type Database = {
           entry_id: string
           id: string
           kind: Database["public"]["Enums"]["library_item_kind"]
+          link: string | null
+          link_label: string | null
           sort_order: number
           text: string
           updated_at: string
@@ -743,6 +745,8 @@ export type Database = {
           entry_id: string
           id?: string
           kind: Database["public"]["Enums"]["library_item_kind"]
+          link?: string | null
+          link_label?: string | null
           sort_order?: number
           text: string
           updated_at?: string
@@ -753,6 +757,8 @@ export type Database = {
           entry_id?: string
           id?: string
           kind?: Database["public"]["Enums"]["library_item_kind"]
+          link?: string | null
+          link_label?: string | null
           sort_order?: number
           text?: string
           updated_at?: string
